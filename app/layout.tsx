@@ -36,7 +36,32 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {children}
+        <section className="sr-only" aria-label="About Fluid Pour Studio">
+          <h2>What is Fluid Pour Studio?</h2>
+          <p>A free acrylic pour painting app for your phone or computer. Try flip cup, Dutch pour, ring pour and cells, then tilt and spin the canvas. No mess, no ads, no account. Also on Google Play.</p>
+          <p>Made by Luckey Bear Creations in Minot, North Dakota.</p>
+        </section>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "SoftwareApplication",
+              name: "Fluid Pour Studio",
+              url: "https://fluidpour.shopluckybears.com/",
+              applicationCategory: "DesignApplication",
+              operatingSystem: "Web browser, Android",
+              description:
+                "Free acrylic pour painting on your phone or computer. Flip cup, Dutch pour, ring pour and cells, with tilt and spin. No mess, no ads, no account.",
+              installUrl: "https://play.google.com/store/apps/details?id=com.luckybearcreations.fluidstudio",
+              publisher: { "@type": "Organization", name: "Luckey Bear Creations LLC", url: "https://www.shopluckybears.com/" },
+              offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+            }),
+          }}
+        />
+      </body>
     </html>
   );
 }
