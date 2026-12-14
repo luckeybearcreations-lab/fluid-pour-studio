@@ -9,13 +9,14 @@ import CanvasControls from '@/components/CanvasControls';
 import SpinDock from '@/components/SpinDock';
 import { PaywallModal } from '@/components/PaywallGate';
 import { WelcomeModal } from '@/components/WelcomeModal';
+import { PrintModal, type PrintProduct } from '@/components/PrintModal';
 import { useProSession, MANAGE_SUBSCRIPTION_URL, HOME_HOST, homeAddress } from '@/lib/useProSession';
 import { CanvasSurface, PhysicsParams, PourMode, Tool } from '@/lib/fluidEngine';
 import { PaintColor, DEFAULT_COLOR, PALETTE } from '@/lib/palette';
 import { GalleryItem, fetchPours, savePour, deletePour, syncLocalPours } from '@/lib/gallery';
 import { looksBlank } from '@/lib/blankCheck';
 import { DEFAULT_PHYSICS, downloadFluidProject, FluidProjectData, normalizeFluidProject } from '@/lib/projectFile';
-import { Save, Download, Trash2, Images, PanelLeft, Loader2, CloudOff, Sparkles, BookOpen, WandSparkles, Droplets, Move, CircleDot, Palette, Undo2, Redo2, FolderDown, FolderOpen, MoreHorizontal, Rewind, LocateFixed, Square, Pause, Video, Share2, X, Smartphone, HelpCircle } from 'lucide-react';
+import { Save, Download, Trash2, Images, PanelLeft, Loader2, CloudOff, Sparkles, BookOpen, WandSparkles, Droplets, Move, CircleDot, Palette, Undo2, Redo2, FolderDown, FolderOpen, MoreHorizontal, Rewind, LocateFixed, Square, Pause, Video, Share2, X, Smartphone, HelpCircle, Frame } from 'lucide-react';
 
 const WELCOME_KEY = 'lbfs_welcomed_v1';
 // Set once the welcome screen has been closed, so it shows only on first launch.
@@ -64,6 +65,32 @@ const AppLayout: React.FC = () => {
       window.location.assign(data.checkout);
     } catch (error) {
       setCaseSending(false);
+      showToast(error instanceof Error ? error.message : 'Could not send your pour. Please try again.', 5000);
+    }
+  };
+  // Print and canvas orders (worker/print.ts): website only, sizes come from the server.
+  const [printProducts, setPrintProducts] = useState<PrintProduct[]>([]);
+  const [printOpen, setPrintOpen] = useState(false);
+  const [printSending, setPrintSending] = useState<string | null>(null);
+  useEffect(() => {
+    fetch('/api/print/config').then(r => (r.ok ? r.json() : null)).then((c: { enabled?: boolean; products?: PrintProduct[] } | null) => setPrintProducts(c?.enabled && Array.isArray(c.products) ? c.products : [])).catch(() => {});
+  }, []);
+  const printEnabled = printProducts.length > 0;
+  const orderPrint = async (product: string) => {
+    if (printSending) return;
+    setPrintSending(product);
+    showToast('Sending your pour to checkout…', 20000);
+    try {
+      // Bigger than a phone case so large prints stay sharp.
+      const blob = await canvasRef.current?.exportPrintBlob(6000);
+      if (!blob) throw new Error('Paint something first, then try again.');
+      if (await looksBlank(blob)) throw new Error('Your canvas is empty. Pour some paint first, then try again.');
+      const res = await fetch(`/api/print/upload?product=${encodeURIComponent(product)}`, { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: blob });
+      const data = await res.json().catch(() => null) as { checkout?: string; error?: string } | null;
+      if (!res.ok || !data?.checkout) throw new Error(data?.error || 'Could not send your pour. Please try again.');
+      window.location.assign(data.checkout);
+    } catch (error) {
+      setPrintSending(null);
       showToast(error instanceof Error ? error.message : 'Could not send your pour. Please try again.', 5000);
     }
   };
@@ -379,6 +406,7 @@ const AppLayout: React.FC = () => {
           <button onClick={handleSaveProject} className="action-button secondary" title="Download Lucky Bear project" aria-label="Download Lucky Bear project"><FolderDown /><span className="action-label">Project</span></button>
           <button onClick={() => requirePro('export', () => canvasRef.current?.exportPNG(exportScale, transparentExport))} className="action-button secondary" title={`Export ${exportScale}× PNG`} aria-label={`Export ${exportScale}× PNG`}><Download /><span className="action-label">Export</span></button>
           {caseEnabled && !playApp && <button onClick={orderPhoneCase} disabled={caseSending} className="action-button secondary" title="Put this pour on a phone case" aria-label="Put this pour on a phone case"><Smartphone /><span className="action-label">Phone case</span></button>}
+          {printEnabled && !playApp && <button onClick={() => setPrintOpen(true)} className="action-button secondary" title="Order this pour as a print or canvas" aria-label="Order this pour as a print or canvas"><Frame /><span className="action-label">Print</span></button>}
           <button onClick={() => setWelcomeOpen(true)} className="action-button secondary" aria-label="Open welcome and tips"><HelpCircle /><span className="action-label">Tips</span></button>
           <button onClick={event => { if (!confirmClear) event.stopPropagation(); handleClear(); }} className={`action-button secondary ${confirmClear ? 'danger' : ''}`} aria-label={confirmClear ? 'Confirm clear canvas' : 'Clear canvas'}><Trash2 /><span className="action-label">{confirmClear ? 'Confirm' : 'Clear'}</span></button>
           </div>
@@ -416,6 +444,7 @@ const AppLayout: React.FC = () => {
                 ? <button onClick={() => stopClipRef.current?.()} className="recording" aria-label="Stop recording the clip"><i className="rec-dot" /><span>Stop</span></button>
                 : <button onClick={startClip} title={`Record a ${CLIP_SECONDS}-second clip to share`} aria-label="Record a clip to share"><Video /><span>Clip</span></button>}
               {caseEnabled && !playApp && <button onClick={orderPhoneCase} disabled={caseSending} className="case-quick" title="Put this pour on a phone case" aria-label="Put this pour on a phone case"><Smartphone /><span>Case</span></button>}
+              {printEnabled && !playApp && <button onClick={() => setPrintOpen(true)} className="case-quick" title="Order this pour as a print or canvas" aria-label="Order this pour as a print or canvas"><Frame /><span>Print</span></button>}
               {(tilt.x !== 0 || tilt.y !== 0) && <button onClick={levelCanvas} className="alert" aria-label="Level the canvas"><LocateFixed /><span>Level</span></button>}
               {spin !== 0 && <button onClick={() => setSpin(0)} className="alert" aria-label="Stop the turntable"><Square /><span>Stop</span></button>}
             </div>
@@ -444,6 +473,7 @@ const AppLayout: React.FC = () => {
       <StudioNotebook open={notebookOpen} color={color} mode={pourMode} params={params} onClose={() => setNotebookOpen(false)} onLoad={loadRecipe} />
       <PaywallModal open={paywallOpen} feature={paywallFeature} note={paywallFeature === 'save' ? `You have used your ${FREE_SAVES} free saves. Go Pro for unlimited saves, or delete a saved pour to make room.` : undefined} onClose={() => setPaywallOpen(false)} movedTo={movedTo ?? undefined} play={playApp ? { price: playPrice, onBuy: buyWithPlay, onRestore: restoreWithPlay } : undefined} />
       <WelcomeModal open={welcomeOpen} playApp={playApp} onClose={closeWelcome} />
+      <PrintModal open={printOpen} products={printProducts} sending={printSending} onPick={orderPrint} onClose={() => setPrintOpen(false)} />
       {toast && <div className="studio-toast">{toast}</div>}
     </div>
   );

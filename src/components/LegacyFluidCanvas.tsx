@@ -9,7 +9,8 @@ export interface FluidCanvasHandle {
   clear: () => void;
   exportPNG: (scale?: number, transparent?: boolean) => void;
   /** The painting as a large JPEG for printing (phone case orders), or null if it can't be made. */
-  exportPrintBlob: () => Promise<Blob | null>;
+  /** JPEG of the pour for print orders, about longEdge pixels on the long side (default 3000). */
+  exportPrintBlob: (longEdge?: number) => Promise<Blob | null>;
   getSnapshot: () => { full: string; thumb: string } | null;
   loadSnapshot: (dataUrl: string) => void;
   undo: () => boolean;
