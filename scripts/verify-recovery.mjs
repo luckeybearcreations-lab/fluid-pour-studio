@@ -196,6 +196,43 @@ for (const mode of ['flip', 'dirty', 'ring', 'dutch', 'swipe', 'open', 'bloom'])
   console.log('Phone case config, upload checks and artwork ids verified.');
 }
 
+{
+  // Print and canvas orders (worker/print.ts): sizes on sale, upload checks and artwork ids.
+  const { handlePrintRequest } = await importBundle('worker/print.ts');
+  const store = new Map();
+  const bucket = {
+    async put(key, value) { store.set(key, value); },
+    async get(key) { return store.has(key) ? { body: new Blob([store.get(key)]).stream(), size: store.get(key).byteLength } : null; },
+  };
+  const config = async env => (await handlePrintRequest(new Request('https://app.test/api/print/config'), env)).json();
+  assert.equal((await config({ CASE_ART: bucket })).enabled, false, 'no payment links means no Print button');
+  const links = JSON.stringify({ 'print-14x11': 'https://buy.stripe.com/test14x11', 'canvas-10x8': 'https://buy.stripe.com/testcanvas', 'print-18x12': 'https://evil.test/pay' });
+  const env = { CASE_ART: bucket, PRINT_CHECKOUT_URLS: links };
+  const onSale = await config(env);
+  assert.equal(onSale.enabled, true);
+  assert.deepEqual(onSale.products.map(p => p.id), ['print-14x11', 'canvas-10x8'], 'only sizes with a real Stripe link are on sale');
+  assert.equal((await config({ PRINT_CHECKOUT_URLS: links })).enabled, false, 'no bucket means no button');
+  assert.equal((await config({ CASE_ART: bucket, PRINT_CHECKOUT_URLS: '{not json' })).enabled, false, 'bad JSON is ignored');
+  const jpeg = new Uint8Array(4096); jpeg.set([0xff, 0xd8, 0xff]);
+  const upload = (product, body, headers = { origin: 'https://app.test' }) =>
+    handlePrintRequest(new Request(`https://app.test/api/print/upload?product=${product}`, { method: 'POST', headers, body }), env);
+  const ok = await upload('canvas-10x8', jpeg);
+  assert.equal(ok.status, 200);
+  const { id, checkout } = await ok.json();
+  assert.match(id, /^[0-9a-f]{32}$/);
+  assert.equal(checkout, `https://buy.stripe.com/testcanvas?client_reference_id=${id}`, 'each size goes to its own payment link');
+  assert.ok(store.has(`print/${id}.jpg`), 'print art is kept apart from phone case art');
+  assert.equal((await upload('print-18x12', jpeg)).status, 400, 'a size without a real link is refused');
+  assert.equal((await upload('print-99x99', jpeg)).status, 400, 'an unknown size is refused');
+  assert.equal((await upload('print-14x11', jpeg, {})).status, 403, 'an upload without Origin must be refused');
+  assert.equal((await upload('print-14x11', jpeg, { origin: 'https://evil.test' })).status, 403, 'another site must not upload');
+  assert.equal((await upload('print-14x11', new Uint8Array(4096))).status, 400, 'a non-JPEG must be refused');
+  assert.equal((await upload('print-14x11', new Uint8Array(21 * 1024 * 1024).fill(0xff))).status, 413, 'an oversized pour must be refused');
+  assert.equal((await handlePrintRequest(new Request(`https://app.test/api/print/art/${id}`), env)).status, 200);
+  assert.equal((await handlePrintRequest(new Request('https://app.test/api/print/art/../secret'), env)).status, 404);
+  console.log('Print and canvas sizes, upload checks and artwork ids verified.');
+}
+
 console.log(`Recovery isolation verified across ${files.length} source/config files.`);
 console.log(fixtures.length ? `Legacy project compatibility verified with ${fixtures.length} saved projects.` : 'Legacy saved-project fixtures not found on this machine: skipped.');
 console.log('Material, pigment-mixing, and seven complete cup-pour modes verified.');
