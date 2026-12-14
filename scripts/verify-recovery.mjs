@@ -205,14 +205,16 @@ for (const mode of ['flip', 'dirty', 'ring', 'dutch', 'swipe', 'open', 'bloom'])
     async get(key) { return store.has(key) ? { body: new Blob([store.get(key)]).stream(), size: store.get(key).byteLength } : null; },
   };
   const config = async env => (await handlePrintRequest(new Request('https://app.test/api/print/config'), env)).json();
-  assert.equal((await config({ CASE_ART: bucket })).enabled, false, 'no payment links means no Print button');
+  const built = await config({ CASE_ART: bucket });
+  assert.equal(built.products.length, 6, 'every size has a built-in Stripe link');
+  assert.ok(built.products.every(p => Number.isInteger(p.price) && p.price > 0));
   const links = JSON.stringify({ 'print-14x11': 'https://buy.stripe.com/test14x11', 'canvas-10x8': 'https://buy.stripe.com/testcanvas', 'print-18x12': 'https://evil.test/pay' });
   const env = { CASE_ART: bucket, PRINT_CHECKOUT_URLS: links };
   const onSale = await config(env);
   assert.equal(onSale.enabled, true);
-  assert.deepEqual(onSale.products.map(p => p.id), ['print-14x11', 'canvas-10x8'], 'only sizes with a real Stripe link are on sale');
+  assert.ok(!onSale.products.some(p => p.id === 'print-18x12'), 'a size whose link is not a real Stripe address is not on sale');
   assert.equal((await config({ PRINT_CHECKOUT_URLS: links })).enabled, false, 'no bucket means no button');
-  assert.equal((await config({ CASE_ART: bucket, PRINT_CHECKOUT_URLS: '{not json' })).enabled, false, 'bad JSON is ignored');
+  assert.equal((await config({ CASE_ART: bucket, PRINT_CHECKOUT_URLS: '{not json' })).products.length, 6, 'bad JSON falls back to the built-in links');
   const jpeg = new Uint8Array(4096); jpeg.set([0xff, 0xd8, 0xff]);
   const upload = (product, body, headers = { origin: 'https://app.test' }) =>
     handlePrintRequest(new Request(`https://app.test/api/print/upload?product=${product}`, { method: 'POST', headers, body }), env);
@@ -222,7 +224,7 @@ for (const mode of ['flip', 'dirty', 'ring', 'dutch', 'swipe', 'open', 'bloom'])
   assert.match(id, /^[0-9a-f]{32}$/);
   assert.equal(checkout, `https://buy.stripe.com/testcanvas?client_reference_id=${id}`, 'each size goes to its own payment link');
   assert.ok(store.has(`print/${id}.jpg`), 'print art is kept apart from phone case art');
-  assert.equal((await upload('print-18x12', jpeg)).status, 400, 'a size without a real link is refused');
+  assert.equal((await upload('print-18x12', jpeg)).status, 400, 'a size whose link is not a real Stripe address is refused');
   assert.equal((await upload('print-99x99', jpeg)).status, 400, 'an unknown size is refused');
   assert.equal((await upload('print-14x11', jpeg, {})).status, 403, 'an upload without Origin must be refused');
   assert.equal((await upload('print-14x11', jpeg, { origin: 'https://evil.test' })).status, 403, 'another site must not upload');

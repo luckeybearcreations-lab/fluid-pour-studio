@@ -33,8 +33,15 @@ export const PRODUCTS: PrintProduct[] = [
   { id: 'canvas-10x8', kind: 'canvas', size: '10 × 8 in', price: 2599 },
 ];
 
-/** Stripe payment link for each size. Empty until the links are made. */
-const CHECKOUTS: Record<string, string> = {};
+/** Stripe payment link for each size (Luckey Bear Creations Stripe, made Dec 14, 2026). */
+const CHECKOUTS: Record<string, string> = {
+  'print-14x11': 'https://buy.stripe.com/28E3cw2skafD4z12GU1sQ1p',
+  'print-18x12': 'https://buy.stripe.com/28E3cwaYQdrPe9B3KY1sQ1q',
+  'print-20x16': 'https://buy.stripe.com/3cI00k0kc5Zn6H93KY1sQ1r',
+  'print-24x18': 'https://buy.stripe.com/14A6oIgja73r8Ph4P21sQ1s',
+  'print-30x20': 'https://buy.stripe.com/00w7sM9UM1J7c1tdly1sQ1t',
+  'canvas-10x8': 'https://buy.stripe.com/00w00k4As5Zn6H92GU1sQ1u',
+};
 
 // Prints are sent bigger than phone cases, so allow a larger picture.
 const MAX_BYTES = 20 * 1024 * 1024;
