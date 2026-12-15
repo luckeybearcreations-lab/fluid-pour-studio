@@ -44,7 +44,8 @@ export interface ProSession {
  * In the Google Play app it also restores and sells the one-time unlock.
  */
 export function useProSession(onNotice?: (message: string) => void): ProSession {
-  const [pro, setPro] = useState(false);
+  // TEST COPY ONLY: Pro is on so Export and Save can be tried. Never merge this commit.
+  const [pro, setPro] = useState(true);
   const [playApp, setPlayApp] = useState(false);
   const [price, setPrice] = useState<string | null>(null);
   const noticeRef = useRef(onNotice);
