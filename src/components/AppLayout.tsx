@@ -387,9 +387,9 @@ const AppLayout: React.FC = () => {
       <header className="studio-header">
         <div className="brand-lockup">
           <button onClick={() => setSidebarOpen(o => !o)} className="icon-button lg:hidden" aria-label="Toggle studio controls"><PanelLeft /></button>
-          <img className="brand-mark" src="/lucky-bear-mark.webp" alt="" aria-hidden="true" width={38} height={38} />
+          <img className="brand-mark" src="/lucky-bear-mark.webp" alt="Lucky Bear logo" width={38} height={38} />
           <div>
-            <div className="flex items-center gap-2"><h1>Lucky Bear</h1><span className="studio-label">Fluid Studio</span></div>
+            <div className="flex items-center gap-2"><h1>Lucky Bear<span className="sr-only"> Fluid Pour Studio: free acrylic pour painting</span></h1><span className="studio-label">Fluid Studio</span></div>
             <p>Paint without limits.</p>
           </div>
         </div>
