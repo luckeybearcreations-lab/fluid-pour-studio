@@ -15,8 +15,7 @@ export default defineConfig(async () => {
         config: {
           main: "./worker/index.ts",
           compatibility_flags: ["nodejs_compat"],
-          // Artwork for phone case orders (worker/case.ts).
-          r2_buckets: [{ binding: "CASE_ART", bucket_name: "fluidpour-case-art" }],
+          // TEST COPY ONLY: no CASE_ART bucket, so this copy can never touch real order artwork.
         },
       }),
     ],
