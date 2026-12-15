@@ -321,7 +321,8 @@ const AppLayout: React.FC = () => {
   const handleRewind = () => showToast(canvasRef.current?.rewind() ? 'Stepped back about 2 seconds' : 'Nothing to step back to yet');
   const handleRedo = () => showToast(canvasRef.current?.redo() ? 'Restored the next canvas action' : 'Nothing to redo');
   const handleSaveProject = () => {
-    const snapshot = canvasRef.current?.getSnapshot();
+    // Project files keep the artwork at full detail, not just screen size.
+    const snapshot = canvasRef.current?.getSnapshot({ full: true });
     if (!snapshot) return;
     const project: FluidProjectData = {
       app: 'Lucky Bear Fluid Studio', version: 'recovery-2', projectName, artistName, notes,

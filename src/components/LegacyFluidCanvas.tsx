@@ -11,7 +11,8 @@ export interface FluidCanvasHandle {
   /** The painting as a large JPEG for printing (phone case orders), or null if it can't be made. */
   /** JPEG of the pour for print orders, about longEdge pixels on the long side (default 3000). */
   exportPrintBlob: (longEdge?: number) => Promise<Blob | null>;
-  getSnapshot: () => { full: string; thumb: string } | null;
+  /** Picture of the pour. `full` keeps it at print detail (project files); otherwise screen size (gallery). */
+  getSnapshot: (opts?: { full?: boolean }) => { full: string; thumb: string } | null;
   loadSnapshot: (dataUrl: string) => void;
   undo: () => boolean;
   redo: () => boolean;
@@ -133,8 +134,8 @@ const LegacyFluidCanvas = forwardRef<FluidCanvasHandle, FluidCanvasProps>((props
       if (!out) { resolve(null); return; }
       out.toBlob(resolve, 'image/jpeg', 0.92);
     }),
-    getSnapshot: () => {
-      const full = composite(1);
+    getSnapshot: (opts?: { full?: boolean }) => {
+      const full = composite(opts?.full ? 2 : 1);
       if (!full) return null;
       const thumb = document.createElement('canvas');
       const tw = 260;
@@ -142,7 +143,7 @@ const LegacyFluidCanvas = forwardRef<FluidCanvasHandle, FluidCanvasProps>((props
       thumb.width = tw; thumb.height = th;
       thumb.getContext('2d')!.drawImage(full, 0, 0, tw, th);
       return {
-        full: full.toDataURL('image/jpeg', 0.82),
+        full: full.toDataURL('image/jpeg', opts?.full ? 0.92 : 0.82),
         thumb: thumb.toDataURL('image/jpeg', 0.7),
       };
     },
