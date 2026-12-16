@@ -138,9 +138,6 @@ const AppLayout: React.FC = () => {
   const [fitSize, setFitSize] = useState<{ w: number; h: number } | null>(null);
   // True while a finger or the mouse is down on the canvas: the floating buttons fade out of the way.
   const [pouring, setPouring] = useState(false);
-  // Shows "Test copy" on the test address, so a test is never mixed up with the live app.
-  const [testCopy, setTestCopy] = useState(false);
-  useEffect(() => { setTestCopy(window.location.hostname.startsWith('fluidpourstudio-test.')); }, []);
   const pouringTimer = useRef(0);
   const tiltRef = useRef(tilt);
   tiltRef.current = tilt;
@@ -522,7 +519,7 @@ const AppLayout: React.FC = () => {
 
         <main className="canvas-stage">
           <div className="stage-meta">
-            <div className="live-status">{testCopy && <b className="test-copy-badge">Test copy</b>}<span className="live-dot" />Live canvas <i /> {stats.unit === 'percent' ? `${stats.particles}% wet` : `${stats.particles} wet`} <i /> {stats.cells} cells</div>
+            <div className="live-status"><span className="live-dot" />Live canvas <i /> {stats.unit === 'percent' ? `${stats.particles}% wet` : `${stats.particles} wet`} <i /> {stats.cells} cells</div>
             <div className="stage-tip"><Sparkles /> Hold and move to pour</div>
           </div>
           <div ref={frameRef} className={`canvas-frame ${pouring ? 'pouring' : ''} ${fitSize ? 'fitted' : ''}`}>
