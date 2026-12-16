@@ -22,14 +22,18 @@ const cursorFor = (tool: Tool) =>
           : 'grab';
 
 /**
- * The pour's real resolution in the canvas's current shape. The paint is kept
- * at far more detail than a phone screen shows (about 1000+ pixels on the short
- * side), so exports start from that, or from the screen size if that is bigger.
+ * Export size for the pour: always the exact shape of the canvas on screen, at
+ * the paint's own detail (about 1000+ pixels on the short side, more than a
+ * phone screen shows), or the screen size if that is bigger. Using the screen's
+ * shape keeps the picture from being squashed or cut into a strip if the paint
+ * buffers lag behind a resize or a turn of the phone.
  */
 const paintSize = (engine: GpuFluidEngine, box: HTMLElement): [number, number] => {
-  const [dw, dh] = engine.dyeSize;
-  const k = Math.max(1, box.clientWidth / dw, box.clientHeight / dh);
-  return [Math.round(dw * k), Math.round(dh * k)];
+  const bw = Math.max(1, box.clientWidth);
+  const bh = Math.max(1, box.clientHeight);
+  const detail = Math.min(engine.dyeSize[0], engine.dyeSize[1]);
+  const k = Math.max(1, detail / Math.min(bw, bh));
+  return [Math.round(bw * k), Math.round(bh * k)];
 };
 
 type GpuProps = FluidCanvasProps & { onUnsupported: () => void };
@@ -202,16 +206,20 @@ const GpuFluidCanvas = forwardRef<FluidCanvasHandle, GpuProps>((props, ref) => {
       engine.pushUndo();
       engine.clear();
     },
+    isBlank: () => {
+      const engine = engineRef.current;
+      return !engine || (engine.stats.coverage < 0.002 && engine.cellCount === 0);
+    },
     exportPNG: (scale = 2, transparent = false) => {
       const engine = engineRef.current;
       const box = containerRef.current;
-      if (!engine || !box) return;
+      if (!engine || !box) return null;
       const s = Math.max(1, Math.min(4, Math.round(scale)));
       // Start from the paint's own detail, not the on-screen size, so the file
       // keeps every bit of the pour (the engine caps it at what the device can make).
       const [bw, bh] = paintSize(engine, box);
       const out = engine.exportCanvas(bw * s, bh * s, transparent);
-      if (!out) return;
+      if (!out) return null;
       out.toBlob(blob => {
         if (!blob) return;
         const url = URL.createObjectURL(blob);
@@ -221,6 +229,7 @@ const GpuFluidCanvas = forwardRef<FluidCanvasHandle, GpuProps>((props, ref) => {
         link.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
       }, 'image/png');
+      return { width: out.width, height: out.height };
     },
     exportPrintBlob: (longEdge = 3000) => new Promise<Blob | null>(resolve => {
       const engine = engineRef.current;

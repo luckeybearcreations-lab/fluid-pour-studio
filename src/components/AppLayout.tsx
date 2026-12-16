@@ -12,11 +12,11 @@ import { WelcomeModal } from '@/components/WelcomeModal';
 import { PrintModal, type PrintProduct } from '@/components/PrintModal';
 import { useProSession, MANAGE_SUBSCRIPTION_URL, HOME_HOST, homeAddress } from '@/lib/useProSession';
 import { CanvasSurface, PhysicsParams, PourMode, Tool } from '@/lib/fluidEngine';
-import { PaintColor, DEFAULT_COLOR, PALETTE } from '@/lib/palette';
+import { PaintColor, DEFAULT_COLOR, PALETTE, lighten } from '@/lib/palette';
 import { GalleryItem, fetchPours, savePour, deletePour, syncLocalPours } from '@/lib/gallery';
 import { looksBlank } from '@/lib/blankCheck';
 import { DEFAULT_PHYSICS, downloadFluidProject, FluidProjectData, normalizeFluidProject } from '@/lib/projectFile';
-import { Save, Download, Trash2, Images, PanelLeft, Loader2, CloudOff, Sparkles, BookOpen, WandSparkles, Droplets, Move, CircleDot, Palette, Undo2, Redo2, FolderDown, FolderOpen, MoreHorizontal, Rewind, LocateFixed, Square, Pause, Video, Share2, X, Smartphone, HelpCircle, Frame } from 'lucide-react';
+import { Save, Download, Trash2, Images, PanelLeft, Loader2, CloudOff, Sparkles, BookOpen, WandSparkles, Droplets, Move, CircleDot, Palette, Undo2, Redo2, FolderDown, FolderOpen, MoreHorizontal, Rewind, LocateFixed, Square, Pause, Video, Share2, X, Smartphone, HelpCircle, Frame, Maximize2, Minimize2, ChevronRight, Check, Plus } from 'lucide-react';
 
 const WELCOME_KEY = 'lbfs_welcomed_v1';
 // Set once the welcome screen has been closed, so it shows only on first launch.
@@ -128,6 +128,17 @@ const AppLayout: React.FC = () => {
   // Set when this is an old address and the visitor has pours or recipes saved here.
   const [movedTo, setMovedTo] = useState<string | null>(null);
   const [holdTilt, setHoldTilt] = useState(false);
+  // Full-screen pouring: everything but the canvas tucks away, and the paints
+  // come from a thin bar that slides out from the right edge.
+  const [focusMode, setFocusMode] = useState(false);
+  const [paintRailOpen, setPaintRailOpen] = useState(false);
+  // When the pour already has paint on it, full screen keeps the canvas's shape
+  // (paint would stretch otherwise); this is that shape, or null to fill the screen.
+  const [focusAspect, setFocusAspect] = useState<number | null>(null);
+  const [fitSize, setFitSize] = useState<{ w: number; h: number } | null>(null);
+  // True while a finger or the mouse is down on the canvas: the floating buttons fade out of the way.
+  const [pouring, setPouring] = useState(false);
+  const pouringTimer = useRef(0);
   const tiltRef = useRef(tilt);
   tiltRef.current = tilt;
   const levelAnim = useRef(0);
@@ -154,7 +165,7 @@ const AppLayout: React.FC = () => {
   }, []);
 
   // While any menu or panel is open the paint holds still, so nothing runs away while you look for a button.
-  const paused = moreOpen || galleryOpen || notebookOpen || paywallOpen || welcomeOpen || (narrow && sidebarOpen);
+  const paused = moreOpen || galleryOpen || notebookOpen || paywallOpen || welcomeOpen || (narrow && sidebarOpen && !focusMode);
 
   // Tilt: a new drag takes over from any levelling in progress; letting go eases back to level unless tilt is held.
   const changeTilt = useCallback((next: { x: number; y: number }) => {
@@ -318,6 +329,81 @@ const AppLayout: React.FC = () => {
     setCupColors(current => current.map(paint => paint.id === color.id ? updated : paint));
   };
   const handleUndo = () => showToast(canvasRef.current?.undo() ? 'Undid the last canvas action' : 'Nothing to undo');
+  const handleExport = () => {
+    const size = canvasRef.current?.exportPNG(exportScale, transparentExport);
+    showToast(size ? `Exported ${size.width} × ${size.height} PNG` : 'Could not make the picture on this device. Try 1× export.', 4000);
+  };
+
+  const enterFocus = () => {
+    const frame = frameRef.current;
+    const blank = canvasRef.current?.isBlank?.() ?? false;
+    const fit = frame?.querySelector<HTMLElement>('.canvas-fit');
+    setFocusAspect(!blank && fit && fit.clientHeight > 0 ? fit.clientWidth / fit.clientHeight : null);
+    setSidebarOpen(false);
+    setMoreOpen(false);
+    setFocusMode(true);
+    // Real full screen where the browser allows it (Android, desktop); iPhones keep the browser bar.
+    const root = document.documentElement;
+    if (!document.fullscreenElement && root.requestFullscreen) root.requestFullscreen({ navigationUI: 'hide' }).catch(() => { /* not allowed here: the in-page full view still works */ });
+  };
+  const exitFocus = useCallback(() => {
+    setFocusMode(false);
+    setPaintRailOpen(false);
+    setFocusAspect(null);
+    setFitSize(null);
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  }, []);
+  // Leaving the browser's full screen (back gesture, Esc) leaves the full view too.
+  useEffect(() => {
+    const onChange = () => { if (!document.fullscreenElement) setFocusMode(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setFocusMode(false); };
+    document.addEventListener('fullscreenchange', onChange);
+    window.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('fullscreenchange', onChange); window.removeEventListener('keydown', onKey); };
+  }, []);
+  useEffect(() => { if (!focusMode) { setPaintRailOpen(false); setFocusAspect(null); setFitSize(null); } }, [focusMode]);
+  // Keep the locked shape as big as the screen allows, also when the phone turns.
+  useEffect(() => {
+    const frame = frameRef.current;
+    if (!focusMode || !focusAspect || !frame) { setFitSize(null); return; }
+    const fit = () => {
+      const cs = window.getComputedStyle(frame);
+      const w = frame.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const h = frame.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      if (w <= 0 || h <= 0) return;
+      const fw = Math.min(w, h * focusAspect);
+      setFitSize({ w: Math.floor(fw), h: Math.floor(fw / focusAspect) });
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(frame);
+    return () => ro.disconnect();
+  }, [focusMode, focusAspect]);
+
+  // The floating buttons fade while the canvas is being touched, and come back a moment after.
+  useEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    const down = (e: PointerEvent) => {
+      if (!(e.target instanceof HTMLCanvasElement)) return;
+      window.clearTimeout(pouringTimer.current);
+      setPouring(true);
+    };
+    const up = () => {
+      window.clearTimeout(pouringTimer.current);
+      pouringTimer.current = window.setTimeout(() => setPouring(false), 1200);
+    };
+    frame.addEventListener('pointerdown', down);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    return () => {
+      frame.removeEventListener('pointerdown', down);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      window.clearTimeout(pouringTimer.current);
+    };
+  }, []);
+
   const handleRewind = () => showToast(canvasRef.current?.rewind() ? 'Stepped back about 2 seconds' : 'Nothing to step back to yet');
   const handleRedo = () => showToast(canvasRef.current?.redo() ? 'Restored the next canvas action' : 'Nothing to redo');
   const handleSaveProject = () => {
@@ -384,7 +470,7 @@ const AppLayout: React.FC = () => {
   };
 
   return (
-    <div className="studio-shell">
+    <div className={`studio-shell ${focusMode ? 'focus-mode' : ''}`}>
       <header className="studio-header">
         <div className="brand-lockup">
           <button onClick={() => setSidebarOpen(o => !o)} className="icon-button lg:hidden" aria-label="Toggle studio controls"><PanelLeft /></button>
@@ -405,7 +491,7 @@ const AppLayout: React.FC = () => {
           <button onClick={() => setGalleryOpen(true)} className="action-button secondary" aria-label="Open saved pours"><Images /><span className="action-label">Gallery</span>{gallery.length > 0 && <b>{gallery.length}</b>}</button>
           <button onClick={() => projectInputRef.current?.click()} className="action-button secondary" title="Open Lucky Bear project" aria-label="Open Lucky Bear project"><FolderOpen /><span className="action-label">Open</span></button>
           <button onClick={handleSaveProject} className="action-button secondary" title="Download Lucky Bear project" aria-label="Download Lucky Bear project"><FolderDown /><span className="action-label">Project</span></button>
-          <button onClick={() => requirePro('export', () => canvasRef.current?.exportPNG(exportScale, transparentExport))} className="action-button secondary" title={`Export ${exportScale}× PNG`} aria-label={`Export ${exportScale}× PNG`}><Download /><span className="action-label">Export</span></button>
+          <button onClick={() => requirePro('export', handleExport)} className="action-button secondary" title={`Export ${exportScale}× PNG`} aria-label={`Export ${exportScale}× PNG`}><Download /><span className="action-label">Export</span></button>
           {caseEnabled && !playApp && <button onClick={orderPhoneCase} disabled={caseSending} className="action-button secondary" title="Put this pour on a phone case" aria-label="Put this pour on a phone case"><Smartphone /><span className="action-label">Phone case</span></button>}
           {printEnabled && !playApp && <button onClick={() => setPrintOpen(true)} className="action-button secondary" title="Order this pour as a print or canvas" aria-label="Order this pour as a print or canvas"><Frame /><span className="action-label">Print</span></button>}
           <button onClick={() => setWelcomeOpen(true)} className="action-button secondary" aria-label="Open welcome and tips"><HelpCircle /><span className="action-label">Tips</span></button>
@@ -436,10 +522,35 @@ const AppLayout: React.FC = () => {
             <div className="live-status"><span className="live-dot" />Live canvas <i /> {stats.unit === 'percent' ? `${stats.particles}% wet` : `${stats.particles} wet`} <i /> {stats.cells} cells</div>
             <div className="stage-tip"><Sparkles /> Hold and move to pour</div>
           </div>
-          <div ref={frameRef} className="canvas-frame">
+          <div ref={frameRef} className={`canvas-frame ${pouring ? 'pouring' : ''} ${fitSize ? 'fitted' : ''}`}>
+            <div className="canvas-fit" style={fitSize ? { width: fitSize.w, height: fitSize.h } : undefined}>
             <FluidCanvas ref={canvasRef} tool={tool} pourMode={pourMode} color={color} cupColors={cupColors} params={params} tilt={tilt} spin={spin} surface={surface} paused={paused} onTiltChange={changeTilt} onTiltEnd={handleTiltEnd} onStats={(particles, cells, unit) => setStats({ particles, cells, unit })} />
+            </div>
             <SpinDock spin={spin} onSpinChange={setSpin} frameRef={frameRef} />
+            {focusMode && <button className="focus-exit" onClick={exitFocus} aria-label="Leave full screen"><Minimize2 /></button>}
+            {focusMode && <div className={`paint-rail ${paintRailOpen ? 'open' : ''}`}>
+              <button className="paint-rail-tab" onClick={() => setPaintRailOpen(o => !o)} aria-expanded={paintRailOpen} aria-label={paintRailOpen ? 'Hide paints' : 'Show paints'}>
+                {paintRailOpen ? <ChevronRight /> : <i className="dock-swatch" style={{ background: color.hex }}><Palette /></i>}
+              </button>
+              <div className="paint-rail-body" aria-hidden={!paintRailOpen}>
+                <div className="paint-rail-tools">
+                  <button className={tool === 'pour' ? 'active' : ''} onClick={() => setTool('pour')} aria-label="Use pour tool"><Droplets /></button>
+                  <button className={tool === 'tilt' ? 'active' : ''} onClick={() => setTool('tilt')} aria-label="Use tilt tool"><Move /></button>
+                  <button className={tool === 'cell' ? 'active' : ''} onClick={() => setTool('cell')} aria-label="Use cell tool"><CircleDot /></button>
+                </div>
+                <div className="paint-rail-cup" aria-label={`${cupColors.length} paints in the cup`}>
+                  {cupColors.map((paint, i) => <button key={`${paint.id}-${i}`} className={paint.id === color.id ? 'active' : ''} onClick={() => setColor(paint)} aria-label={`Select ${paint.name}`} style={{ background: paint.hex }} />)}
+                </div>
+                <div className="paint-rail-wells">
+                  {PALETTE.map(paint => {
+                    const inCup = cupColors.some(c => c.id === paint.id);
+                    return <button key={paint.id} onClick={() => toggleCupColor(paint)} aria-pressed={inCup} aria-label={`${inCup ? 'Remove' : 'Add'} ${paint.name} ${inCup ? 'from' : 'to'} the cup`} className={inCup ? 'in-cup' : ''} style={{ background: `radial-gradient(circle at 32% 28%, ${lighten(paint.hex, .25)}, ${paint.hex} 66%)` }}>{inCup ? <Check /> : <Plus />}</button>;
+                  })}
+                </div>
+              </div>
+            </div>}
             <div className="canvas-quick">
+              {!focusMode && <button onClick={enterFocus} title="Full screen pouring" aria-label="Full screen pouring"><Maximize2 /></button>}
               <button onClick={handleRewind} title="Step back about 2 seconds" aria-label="Step back about 2 seconds"><Rewind /><span>2s</span></button>
               {clipState === 'recording'
                 ? <button onClick={() => stopClipRef.current?.()} className="recording" aria-label="Stop recording the clip"><i className="rec-dot" /><span>Stop</span></button>

@@ -260,3 +260,51 @@ button:focus-visible, input:focus-visible { outline: 2px solid #dfb36d; outline-
 .print-option:hover:not(:disabled) { border-color: rgba(227,183,111,.7); }
 .print-option:disabled { opacity: .6; cursor: default; }
 .print-note { margin: 4px 0 0; color: #7f877e; font-size: 11px; line-height: 1.5; }
+
+/* Canvas wrapper: fills the frame; in full screen with paint on it, it keeps the pour's shape. */
+.canvas-fit { position: relative; width: 100%; height: 100%; }
+.canvas-frame.fitted { display: flex; align-items: center; justify-content: center; }
+.canvas-frame.fitted .canvas-fit { flex: none; }
+
+/* Floating buttons step out of the way while the canvas is touched. */
+.spin-dock-area, .canvas-quick, .focus-exit { transition: opacity .25s ease; }
+.canvas-frame.pouring .spin-dock-area, .canvas-frame.pouring .canvas-quick, .canvas-frame.pouring .focus-exit { opacity: 0; pointer-events: none; }
+.canvas-frame.pouring .spin-dock-area * { pointer-events: none !important; }
+@media (max-width: 700px) {
+  .canvas-quick { gap: 6px; }
+  .canvas-quick button { height: 38px; min-width: 38px; padding: 0 10px; font-size: 11px; border-radius: 10px; }
+  .canvas-quick button svg { width: 16px; height: 16px; }
+}
+
+/* Full-screen pouring. */
+.studio-shell.focus-mode { height: 100vh; height: 100dvh; }
+.focus-mode .studio-header, .focus-mode .moved-banner, .focus-mode .control-rail, .focus-mode .stage-meta, .focus-mode .stage-footer, .focus-mode .stage-legal, .focus-mode .mobile-tool-dock { display: none !important; }
+.focus-mode .canvas-stage { padding: 0 !important; }
+.focus-mode .canvas-frame { padding: 0; border: 0; border-radius: 0; box-shadow: none; }
+.focus-mode .canvas-surface { border-radius: 0; }
+.focus-exit { position: absolute; z-index: 8; top: max(10px, env(safe-area-inset-top)); left: 10px; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.16); border-radius: 12px; background: rgba(23,28,25,.82); color: #d9dcd4; cursor: pointer; box-shadow: 0 8px 22px rgba(0,0,0,.35); }
+.focus-exit svg { width: 18px; height: 18px; }
+.focus-mode .spin-dock-area { top: max(60px, calc(env(safe-area-inset-top) + 56px)); }
+.focus-mode .canvas-quick { bottom: max(10px, env(safe-area-inset-bottom)); }
+
+/* Paints side bar: a tab on the right edge that slides a thin column of paints in and out. */
+.paint-rail { position: absolute; z-index: 8; top: 50%; right: 0; transform: translateY(-50%) translateX(calc(100% - 46px)); max-height: calc(100% - 120px); display: flex; align-items: center; transition: transform .25s ease; }
+.paint-rail.open { transform: translateY(-50%); }
+.paint-rail-tab { width: 46px; height: 64px; flex: none; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.16); border-right: 0; border-radius: 14px 0 0 14px; background: rgba(17,22,19,.9); color: #e7bd7c; cursor: pointer; box-shadow: -8px 8px 22px rgba(0,0,0,.35); }
+.paint-rail-tab svg { width: 18px; height: 18px; }
+.paint-rail-tab .dock-swatch { width: 24px; height: 24px; display: grid; place-items: center; border: 2px solid rgba(255,255,255,.6); border-radius: 50%; }
+.paint-rail-tab .dock-swatch svg { width: 12px; height: 12px; color: white; filter: drop-shadow(0 1px 2px #000); }
+.paint-rail-body { width: 72px; max-height: 70vh; padding: 8px 6px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; scrollbar-width: none; border: 1px solid rgba(255,255,255,.14); border-right: 0; border-radius: 14px 0 0 14px; background: rgba(17,22,19,.94); backdrop-filter: blur(12px); }
+.paint-rail-body::-webkit-scrollbar { display: none; }
+.paint-rail:not(.open) .paint-rail-body { visibility: hidden; }
+.paint-rail-tools { display: grid; gap: 5px; }
+.paint-rail-tools button { height: 38px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.08); border-radius: 10px; background: #222823; color: #9aa197; cursor: pointer; }
+.paint-rail-tools button.active { border-color: rgba(227,183,111,.5); background: #3a2f1f; color: #f0c77f; }
+.paint-rail-tools svg { width: 17px; height: 17px; }
+.paint-rail-cup { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; padding: 6px 0; border-block: 1px solid rgba(255,255,255,.08); }
+.paint-rail-cup button { width: 22px; height: 22px; border: 2px solid #171c19; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255,255,255,.18); cursor: pointer; }
+.paint-rail-cup button.active { box-shadow: 0 0 0 2px #e4b870; }
+.paint-rail-wells { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.paint-rail-wells button { position: relative; aspect-ratio: 1; display: grid; place-items: center; border: 2px solid #171c19; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255,255,255,.08); cursor: pointer; }
+.paint-rail-wells button.in-cup { box-shadow: 0 0 0 2px #e4b870; }
+.paint-rail-wells button svg { width: 11px; height: 11px; color: white; filter: drop-shadow(0 1px 2px #000); }
