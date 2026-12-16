@@ -308,3 +308,5 @@ button:focus-visible, input:focus-visible { outline: 2px solid #dfb36d; outline-
 .paint-rail-wells button { position: relative; aspect-ratio: 1; display: grid; place-items: center; border: 2px solid #171c19; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255,255,255,.08); cursor: pointer; }
 .paint-rail-wells button.in-cup { box-shadow: 0 0 0 2px #e4b870; }
 .paint-rail-wells button svg { width: 11px; height: 11px; color: white; filter: drop-shadow(0 1px 2px #000); }
+
+.test-copy-badge { margin-right: 6px; padding: 2px 7px; border-radius: 999px; background: #e5484d; color: #fff; font: 700 9px Manrope, system-ui, sans-serif; letter-spacing: .06em; }
