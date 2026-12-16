@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Privacy Policy | Lucky Bear Fluid Studio" };
+export const metadata: Metadata = {
+  title: "Privacy Policy | Lucky Bear Fluid Studio",
+  description: "How Fluid Pour Studio handles your pours, phone case, print and canvas orders, and Pro payments. No accounts, no ads, no tracking.",
+  alternates: { canonical: "/privacy" },
+  openGraph: { url: "https://fluidpour.shopluckybears.com/privacy", title: "Privacy Policy | Lucky Bear Fluid Studio" },
+};
 
 export default function PrivacyPage() {
   return (
@@ -8,10 +13,10 @@ export default function PrivacyPage() {
       <article>
         <a href="/">← Back to the studio</a>
         <h1>Privacy Policy</h1>
-        <p className="legal-meta">Lucky Bear Fluid Studio · Luckey Bear Creations LLC, Minot, North Dakota · Last updated November 23, 2026</p>
+        <p className="legal-meta">Lucky Bear Fluid Studio · Luckey Bear Creations LLC, Minot, North Dakota · Last updated December 16, 2026</p>
 
         <h2>The short version</h2>
-        <p>Fluid Studio has no accounts, no ads and no tracking or analytics. Your artwork stays on your device unless you choose to download or share it, or you order a phone case with it.</p>
+        <p>Fluid Studio has no accounts, no ads and no tracking or analytics. Your artwork stays on your device unless you choose to download or share it, or you order a phone case, art print or canvas with it.</p>
 
         <h2>What stays on your device</h2>
         <ul>
@@ -24,6 +29,11 @@ export default function PrivacyPage() {
         <p>If you tap Phone case, the app sends a picture of your current pour to our server so it can be printed. It is stored with a random order number and is not linked to your name until you pay.</p>
         <p>Checkout is handled by Stripe, which collects your name, email, shipping address, phone model and payment details. We see your name, email, shipping address and phone model so we can fill the order. We send the picture, your phone model and your shipping address to our print partner, Printify, which makes and ships the case. See <a href="https://printify.com/privacy-policy/" rel="noopener noreferrer">Printify's privacy policy</a>.</p>
         <p>We delete the pour picture from our server within 90 days of the order. To have it deleted sooner, email us with your order number. The phone case option is not offered in the Android app from Google Play.</p>
+
+        <h2>Print and canvas orders (website only)</h2>
+        <p>If you tap Print and pick a size, the app sends a picture of your current pour to our server so it can be printed. Like a phone case picture, it is stored with a random order number and is not linked to your name until you pay.</p>
+        <p>Checkout is handled by Stripe, which collects your name, email, shipping address and payment details. We see your name, email, shipping address and the size you picked so we can fill the order. We send the picture, the size and your shipping address to our print partner, Printify, which makes and ships the print or canvas. See <a href="https://printify.com/privacy-policy/" rel="noopener noreferrer">Printify's privacy policy</a>.</p>
+        <p>We delete the pour picture from our server within 90 days of the order. To have it deleted sooner, email us with your order number. Prints and canvases are not offered in the Android app from Google Play.</p>
 
         <h2>Payments</h2>
         <p>Fluid Studio Pro is sold through Stripe. Stripe collects your payment details and email address to process the subscription; we never see your card number. We can see your subscription status, your email address and your payment history in our Stripe account. See <a href="https://stripe.com/privacy" rel="noopener noreferrer">Stripe's privacy policy</a>.</p>

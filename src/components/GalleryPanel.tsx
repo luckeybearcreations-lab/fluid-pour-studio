@@ -58,7 +58,7 @@ const GalleryPanel: React.FC<Props> = ({ open, items, loading, offline, syncing,
               </span>
             )}
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/10">
+          <button onClick={onClose} aria-label="Close gallery" className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/10">
             <X className="w-4 h-4" />
           </button>
         </div>

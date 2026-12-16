@@ -498,7 +498,7 @@ const AppLayout: React.FC = () => {
           <button onClick={event => { if (!confirmClear) event.stopPropagation(); handleClear(); }} className={`action-button secondary ${confirmClear ? 'danger' : ''}`} aria-label={confirmClear ? 'Confirm clear canvas' : 'Clear canvas'}><Trash2 /><span className="action-label">{confirmClear ? 'Confirm' : 'Clear'}</span></button>
           </div>
           <button onClick={() => (canSave ? handleSave() : requirePro('save', handleSave))} disabled={saving} className="action-button primary">{saving ? <Loader2 className="animate-spin" /> : <Save />}<span>{saving ? 'Saving' : <>Save<span className="save-long"> pour</span>{!canSave && ' ✦'}</>}</span></button>
-          <input ref={projectInputRef} className="sr-only" type="file" accept=".json,.luckybear.json,application/json" onChange={handleLoadProject} />
+          <input ref={projectInputRef} className="sr-only" type="file" aria-label="Open a saved project file" accept=".json,.luckybear.json,application/json" onChange={handleLoadProject} />
         </div>
       </header>
 
