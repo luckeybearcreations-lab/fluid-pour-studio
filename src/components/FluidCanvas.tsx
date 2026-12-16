@@ -21,6 +21,21 @@ const cursorFor = (tool: Tool) =>
         : tool === 'torch' ? 'pointer'
           : 'grab';
 
+/**
+ * Export size for the pour: always the exact shape of the canvas on screen, at
+ * the paint's own detail (about 1000+ pixels on the short side, more than a
+ * phone screen shows), or the screen size if that is bigger. Using the screen's
+ * shape keeps the picture from being squashed or cut into a strip if the paint
+ * buffers lag behind a resize or a turn of the phone.
+ */
+const paintSize = (engine: GpuFluidEngine, box: HTMLElement): [number, number] => {
+  const bw = Math.max(1, box.clientWidth);
+  const bh = Math.max(1, box.clientHeight);
+  const detail = Math.min(engine.dyeSize[0], engine.dyeSize[1]);
+  const k = Math.max(1, detail / Math.min(bw, bh));
+  return [Math.round(bw * k), Math.round(bh * k)];
+};
+
 type GpuProps = FluidCanvasProps & { onUnsupported: () => void };
 
 /** The GPU paint simulation (WebGL2). Same props and handle as the classic canvas. */
@@ -191,13 +206,20 @@ const GpuFluidCanvas = forwardRef<FluidCanvasHandle, GpuProps>((props, ref) => {
       engine.pushUndo();
       engine.clear();
     },
+    isBlank: () => {
+      const engine = engineRef.current;
+      return !engine || (engine.stats.coverage < 0.002 && engine.cellCount === 0);
+    },
     exportPNG: (scale = 2, transparent = false) => {
       const engine = engineRef.current;
       const box = containerRef.current;
-      if (!engine || !box) return;
+      if (!engine || !box) return null;
       const s = Math.max(1, Math.min(4, Math.round(scale)));
-      const out = engine.exportCanvas(box.clientWidth * s, box.clientHeight * s, transparent);
-      if (!out) return;
+      // Start from the paint's own detail, not the on-screen size, so the file
+      // keeps every bit of the pour (the engine caps it at what the device can make).
+      const [bw, bh] = paintSize(engine, box);
+      const out = engine.exportCanvas(bw * s, bh * s, transparent);
+      if (!out) return null;
       out.toBlob(blob => {
         if (!blob) return;
         const url = URL.createObjectURL(blob);
@@ -207,22 +229,28 @@ const GpuFluidCanvas = forwardRef<FluidCanvasHandle, GpuProps>((props, ref) => {
         link.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
       }, 'image/png');
+      return { width: out.width, height: out.height };
     },
     exportPrintBlob: (longEdge = 3000) => new Promise<Blob | null>(resolve => {
       const engine = engineRef.current;
       const box = containerRef.current;
       if (!engine || !box) { resolve(null); return; }
-      // About 3000 pixels on the long edge is enough for a phone case; prints ask for more (at most 4x the screen).
-      const s = Math.max(1, Math.min(4, longEdge / Math.max(box.clientWidth, box.clientHeight)));
-      const out = engine.exportCanvas(Math.round(box.clientWidth * s), Math.round(box.clientHeight * s), false);
+      // About 3000 pixels on the long edge is enough for a phone case; prints ask for more.
+      // Sized from the paint itself, so a small screen no longer shrinks the print.
+      const [bw, bh] = paintSize(engine, box);
+      const s = longEdge / Math.max(bw, bh);
+      const out = engine.exportCanvas(Math.round(bw * s), Math.round(bh * s), false);
       if (!out) { resolve(null); return; }
       out.toBlob(resolve, 'image/jpeg', 0.92);
     }),
-    getSnapshot: () => {
+    getSnapshot: (opts?: { full?: boolean }) => {
       const engine = engineRef.current;
       const box = containerRef.current;
       if (!engine || !box) return null;
-      const full = engine.exportCanvas(box.clientWidth, box.clientHeight, false);
+      // Gallery saves stay screen-sized (they live in the browser's small storage);
+      // project files keep the paint at its full detail.
+      const [fw, fh] = opts?.full ? paintSize(engine, box) : [box.clientWidth, box.clientHeight];
+      const full = engine.exportCanvas(fw, fh, false);
       if (!full) return null;
       const thumb = document.createElement('canvas');
       const tw = 260;
@@ -231,7 +259,7 @@ const GpuFluidCanvas = forwardRef<FluidCanvasHandle, GpuProps>((props, ref) => {
       thumb.height = th;
       thumb.getContext('2d')?.drawImage(full, 0, 0, tw, th);
       return {
-        full: full.toDataURL('image/jpeg', 0.82),
+        full: full.toDataURL('image/jpeg', opts?.full ? 0.92 : 0.82),
         thumb: thumb.toDataURL('image/jpeg', 0.7),
       };
     },

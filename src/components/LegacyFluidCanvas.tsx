@@ -7,12 +7,16 @@ import { PaintColor } from '@/lib/palette';
 
 export interface FluidCanvasHandle {
   clear: () => void;
-  exportPNG: (scale?: number, transparent?: boolean) => void;
+  /** Downloads a PNG of the pour; returns its size, or null if it couldn't be made. */
+  exportPNG: (scale?: number, transparent?: boolean) => { width: number; height: number } | null;
   /** The painting as a large JPEG for printing (phone case orders), or null if it can't be made. */
   /** JPEG of the pour for print orders, about longEdge pixels on the long side (default 3000). */
   exportPrintBlob: (longEdge?: number) => Promise<Blob | null>;
-  getSnapshot: () => { full: string; thumb: string } | null;
+  /** Picture of the pour. `full` keeps it at print detail (project files); otherwise screen size (gallery). */
+  getSnapshot: (opts?: { full?: boolean }) => { full: string; thumb: string } | null;
   loadSnapshot: (dataUrl: string) => void;
+  /** True while nothing has been poured yet, so the canvas can change shape without stretching paint. */
+  isBlank?: () => boolean;
   undo: () => boolean;
   redo: () => boolean;
   /** Starts one pour at a point (0..1 across and down the canvas), as if tapped there. GPU engine only. */
@@ -77,8 +81,8 @@ const LegacyFluidCanvas = forwardRef<FluidCanvasHandle, FluidCanvasProps>((props
     const sim = simRef.current;
     if (!canvas || !base || !sim) return null;
     const out = document.createElement('canvas');
-    out.width = sim.width * scale;
-    out.height = sim.height * scale;
+    out.width = Math.max(1, Math.round(sim.width * scale));
+    out.height = Math.max(1, Math.round(sim.height * scale));
     const ctx = out.getContext('2d')!;
     ctx.scale(scale, scale);
     // Render the current full frame (base + live paint) onto the export canvas
@@ -120,21 +124,30 @@ const LegacyFluidCanvas = forwardRef<FluidCanvasHandle, FluidCanvasProps>((props
       if (base) base.getContext('2d')!.clearRect(0, 0, base.width, base.height);
     },
     exportPNG: (scale = 2, transparent = false) => {
+      const sim = simRef.current;
+      if (!sim) return null;
       const safeScale = Math.max(1, Math.min(4, Math.round(scale)));
-      const out = composite(safeScale, transparent);
-      if (!out) return;
+      // Same detail as the GPU engine: at least about 1000 pixels on the short side
+      // before the 2x/3x/4x, capped at what a phone can safely hold.
+      const detail = Math.max(1, 1024 / Math.max(1, Math.min(sim.width, sim.height)));
+      const w = sim.width * detail * safeScale;
+      const h = sim.height * detail * safeScale;
+      const cap = Math.min(1, 4096 / Math.max(w, h), Math.sqrt(12_000_000 / (w * h)));
+      const out = composite(detail * safeScale * cap, transparent);
+      if (!out) return null;
       const link = document.createElement('a');
       link.download = `lucky-bear-pour-${safeScale}x-${Date.now()}.png`;
       link.href = out.toDataURL('image/png');
       link.click();
+      return { width: out.width, height: out.height };
     },
     exportPrintBlob: () => new Promise<Blob | null>(resolve => {
       const out = composite(4, false);
       if (!out) { resolve(null); return; }
       out.toBlob(resolve, 'image/jpeg', 0.92);
     }),
-    getSnapshot: () => {
-      const full = composite(1);
+    getSnapshot: (opts?: { full?: boolean }) => {
+      const full = composite(opts?.full ? 2 : 1);
       if (!full) return null;
       const thumb = document.createElement('canvas');
       const tw = 260;
@@ -142,7 +155,7 @@ const LegacyFluidCanvas = forwardRef<FluidCanvasHandle, FluidCanvasProps>((props
       thumb.width = tw; thumb.height = th;
       thumb.getContext('2d')!.drawImage(full, 0, 0, tw, th);
       return {
-        full: full.toDataURL('image/jpeg', 0.82),
+        full: full.toDataURL('image/jpeg', opts?.full ? 0.92 : 0.82),
         thumb: thumb.toDataURL('image/jpeg', 0.7),
       };
     },
