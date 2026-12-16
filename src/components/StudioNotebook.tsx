@@ -76,8 +76,8 @@ const StudioNotebook: React.FC<Props> = ({ open, color, mode, params, onClose, o
         <div className="notebook-content">
           <section className="recipe-composer">
             <div className="recipe-preview"><i style={{ background: color.hex }} /><span><b>{color.name}</b><small>{mode} · {Math.round(params.viscosity * 100)}% viscosity</small></span></div>
-            <input value={name} maxLength={48} placeholder="Recipe name" onChange={event => setName(event.target.value)} />
-            <textarea value={note} maxLength={240} placeholder="Canvas size, paint ratios, inspiration, next experiment…" onChange={event => setNote(event.target.value)} />
+            <input value={name} maxLength={48} placeholder="Recipe name" aria-label="Recipe name" onChange={event => setName(event.target.value)} />
+            <textarea value={note} maxLength={240} aria-label="Recipe notes" placeholder="Canvas size, paint ratios, inspiration, next experiment…" onChange={event => setNote(event.target.value)} />
             <button className="recipe-save" onClick={save}><Plus /> Save current recipe</button>
           </section>
           <div className="notebook-title"><span><BookOpen /> Project journal</span>{recipes.length > 0 && <button onClick={exportRecipes}><Download /> Export</button>}</div>

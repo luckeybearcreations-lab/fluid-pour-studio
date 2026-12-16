@@ -26,16 +26,44 @@ function assetLinks(env: AppEnv): Response {
 }
 type AppContext = Parameters<typeof handler.fetch>[2];
 
+// Safe browser protections on every answer. No Content-Security-Policy: Stripe,
+// Google Play billing and the Android app need room, so that would need its own test.
+const SECURITY_HEADERS: Record<string, string> = {
+  "Strict-Transport-Security": "max-age=31536000",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "X-Frame-Options": "SAMEORIGIN",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(self)",
+};
+
+function withSecurityHeaders(response: Response): Response {
+  // A 101 (upgrade) answer must pass through untouched.
+  if (response.status === 101) return response;
+  const out = new Response(response.body, response);
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) if (!out.headers.has(name)) out.headers.set(name, value);
+  return out;
+}
+
+async function route(request: Request, env: AppEnv, ctx: AppContext): Promise<Response> {
+  // Pro checks run in the worker so the subscription can't be faked in the browser.
+  const { pathname } = new URL(request.url);
+  if (pathname === "/.well-known/assetlinks.json") return assetLinks(env);
+  if (pathname.startsWith("/api/pro/")) return handleProRequest(request, env);
+  // Phone case orders: stores the pour and hands back the payment link.
+  if (pathname.startsWith("/api/case/")) return handleCaseRequest(request, env);
+  // Print and canvas orders: same idea, one payment link per size.
+  if (pathname.startsWith("/api/print/")) return handlePrintRequest(request, env);
+  return handler.fetch(request, env, ctx);
+}
+
 export default {
   async fetch(request: Request, env: AppEnv, ctx: AppContext) {
-    // Pro checks run in the worker so the subscription can't be faked in the browser.
-    const { pathname } = new URL(request.url);
-    if (pathname === "/.well-known/assetlinks.json") return assetLinks(env);
-    if (pathname.startsWith("/api/pro/")) return handleProRequest(request, env);
-    // Phone case orders: stores the pour and hands back the payment link.
-    if (pathname.startsWith("/api/case/")) return handleCaseRequest(request, env);
-    // Print and canvas orders: same idea, one payment link per size.
-    if (pathname.startsWith("/api/print/")) return handlePrintRequest(request, env);
-    return handler.fetch(request, env, ctx);
+    const url = new URL(request.url);
+    // Send plain http visits to the secure address (local dev keeps http).
+    if (url.protocol === "http:" && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") {
+      url.protocol = "https:";
+      return withSecurityHeaders(Response.redirect(url.toString(), 301));
+    }
+    return withSecurityHeaders(await route(request, env, ctx));
   },
 };

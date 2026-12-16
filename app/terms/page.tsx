@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Terms of Use | Lucky Bear Fluid Studio" };
+export const metadata: Metadata = {
+  title: "Terms of Use | Lucky Bear Fluid Studio",
+  description: "Terms for using Fluid Pour Studio, Fluid Studio Pro, and ordering phone cases, art prints and canvases made from your pours.",
+  alternates: { canonical: "/terms" },
+  openGraph: { url: "https://fluidpour.shopluckybears.com/terms", title: "Terms of Use | Lucky Bear Fluid Studio" },
+};
 
 export default function TermsPage() {
   return (
@@ -8,7 +13,7 @@ export default function TermsPage() {
       <article>
         <a href="/">← Back to the studio</a>
         <h1>Terms of Use</h1>
-        <p className="legal-meta">Lucky Bear Fluid Studio · Luckey Bear Creations LLC, Minot, North Dakota · Last updated November 23, 2026</p>
+        <p className="legal-meta">Lucky Bear Fluid Studio · Luckey Bear Creations LLC, Minot, North Dakota · Last updated December 16, 2026</p>
 
         <h2>Using the app</h2>
         <p>Fluid Studio is a digital paint-pouring studio. Pouring, tilting, spinning, undo and redo are free, along with up to 3 saved pours and shareable clips. By using the app you agree to these terms.</p>
@@ -32,6 +37,14 @@ export default function TermsPage() {
           <li>Pick your exact phone model at checkout. If your phone is not listed, choose Other and we will email you before anything is printed.</li>
           <li>Because each case is made just for you, we cannot take returns for a change of mind. If your case arrives damaged, misprinted or for the wrong phone model, email us within 30 days of delivery with a photo and we will replace it free.</li>
           <li>Colors on a printed case can look a little different from your screen.</li>
+          <li>Printing usually takes a few business days, plus shipping time. Questions about an order: <a href="mailto:luckeybearcreations@gmail.com">luckeybearcreations@gmail.com</a>.</li>
+        </ul>
+
+        <h2>Art prints and canvases (website only)</h2>
+        <ul>
+          <li>Matte art prints and stretched canvases are printed to order with the pour you send from the app, by our print partner, and shipped to US addresses only. The size and price are shown in the app and at checkout.</li>
+          <li>Because each print and canvas is made just for you, we cannot take returns for a change of mind. If yours arrives damaged or misprinted, email us within 30 days of delivery with a photo and we will replace it free.</li>
+          <li>Colors on paper and canvas can look a little different from your screen, and the pour may be cropped slightly to fit the size you pick.</li>
           <li>Printing usually takes a few business days, plus shipping time. Questions about an order: <a href="mailto:luckeybearcreations@gmail.com">luckeybearcreations@gmail.com</a>.</li>
         </ul>
 
