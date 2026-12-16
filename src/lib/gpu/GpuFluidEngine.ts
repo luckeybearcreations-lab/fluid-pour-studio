@@ -167,6 +167,8 @@ export class GpuFluidEngine {
   private minDye: number;
   private maxUndo: number;
   private maxTexture: number;
+  private maxRender: number;
+  private mobile: boolean;
   private fmtFloat: Format;
   private fmtProps: Format;
   private fmtByte: Format;
@@ -239,6 +241,15 @@ export class GpuFluidEngine {
     // Each rewind point is a full copy of the painting, so phones keep fewer of them.
     this.maxRewind = mobile ? 3 : 6;
     this.maxTexture = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
+    // Exports render into one big texture, so they also have to fit the largest
+    // framebuffer and viewport the device can draw into.
+    const viewport = gl.getParameter(gl.MAX_VIEWPORT_DIMS) as Int32Array | null;
+    this.maxRender = Math.min(
+      this.maxTexture,
+      (gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number) || this.maxTexture,
+      viewport ? Math.min(viewport[0], viewport[1]) : this.maxTexture,
+    );
+    this.mobile = mobile;
     this.fmtFloat = { internal: gl.RGBA16F, format: gl.RGBA, type: gl.HALF_FLOAT, filter: gl.LINEAR };
     this.fmtProps = this.fmtFloat;
     this.fmtByte = { internal: gl.RGBA8, format: gl.RGBA, type: gl.UNSIGNED_BYTE, filter: gl.LINEAR };
@@ -960,10 +971,15 @@ export class GpuFluidEngine {
     this.renderTo(null, false, [this.canvas.width, this.canvas.height]);
   }
 
-  /** Largest export the device can make while keeping the aspect ratio. */
+  /**
+   * Largest export the device can make while keeping the aspect ratio. Phones
+   * get a smaller ceiling: their GPUs report big limits but can run out of
+   * memory or time on a huge picture and hand back torn, garbled rows.
+   */
   exportLimit(w: number, h: number): [number, number] {
-    const maxSide = Math.min(this.maxTexture, 8192);
-    const k = Math.min(1, maxSide / Math.max(w, h), Math.sqrt(40_000_000 / (w * h)));
+    const maxSide = Math.min(this.maxRender, this.mobile ? 4096 : 8192);
+    const maxPixels = this.mobile ? 12_000_000 : 40_000_000;
+    const k = Math.min(1, maxSide / Math.max(w, h), Math.sqrt(maxPixels / (w * h)));
     return [Math.max(1, Math.floor(w * k)), Math.max(1, Math.floor(h * k))];
   }
 
@@ -971,13 +987,36 @@ export class GpuFluidEngine {
   exportCanvas(width: number, height: number, transparent = false): HTMLCanvasElement | null {
     if (this.destroyed || this.lost) return null;
     const gl = this.gl;
-    const [w, h] = this.exportLimit(width, height);
-    const out = this.target(w, h, { ...this.fmtByte, filter: gl.NEAREST });
-    // The canvas weave and sparkle keep their on-screen scale at any size.
-    this.renderTo(out, transparent, [this.canvas.width, this.canvas.height]);
+    const [w, h] = this.exportLimit(Math.max(1, Math.round(width)), Math.max(1, Math.round(height)));
+    // Apply any waiting splats now, while every pass still draws its whole target.
+    this.flush();
+    let out: Target;
+    try {
+      out = this.target(w, h, { ...this.fmtByte, filter: gl.NEAREST });
+    } catch {
+      return null;
+    }
+    // Draw the big picture in tiles, handing each one to the GPU on its own.
+    // One huge draw can hit a phone GPU's time limit and come back torn.
+    const TILE = 1024;
+    gl.enable(gl.SCISSOR_TEST);
+    try {
+      for (let ty = 0; ty < h; ty += TILE) {
+        for (let tx = 0; tx < w; tx += TILE) {
+          gl.scissor(tx, ty, Math.min(TILE, w - tx), Math.min(TILE, h - ty));
+          // The canvas weave and sparkle keep their on-screen scale at any size.
+          this.renderTo(out, transparent, [this.canvas.width, this.canvas.height]);
+          gl.flush();
+        }
+      }
+    } finally {
+      gl.disable(gl.SCISSOR_TEST);
+    }
     const pixels = new Uint8Array(w * h * 4);
     gl.bindFramebuffer(gl.FRAMEBUFFER, out.fbo);
+    gl.pixelStorei(gl.PACK_ALIGNMENT, 1);
     gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    gl.pixelStorei(gl.PACK_ALIGNMENT, 4);
     this.kill(out);
     const c2 = document.createElement('canvas');
     c2.width = w;
@@ -989,6 +1028,8 @@ export class GpuFluidEngine {
     const row = w * 4;
     for (let y = 0; y < h; y++) img.data.set(pixels.subarray((h - 1 - y) * row, (h - y) * row), y * row);
     ctx.putImageData(img, 0, 0);
+    // A browser that ran out of room for the picture hands back a blank or cut canvas.
+    if (c2.width !== w || c2.height !== h) return null;
     return c2;
   }
 
