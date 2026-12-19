@@ -309,3 +309,74 @@ button:focus-visible, input:focus-visible { outline: 2px solid #dfb36d; outline-
 .paint-rail-wells button.in-cup { box-shadow: 0 0 0 2px #e4b870; }
 .paint-rail-wells button svg { width: 11px; height: 11px; color: white; filter: drop-shadow(0 1px 2px #000); }
 
+
+/* =====================================================================
+   Fluid Pour Studio "Gallery" look v1 (Dec 19, 2026) Lucky Bear Creations LLC
+   Look only: type sizes, spacing, borders, shadows. Charcoal #141816 + gold stay.
+   No paint engine, export, Pro, Google Play billing or Stripe code touched.
+   ===================================================================== */
+:root { --fp-gold:#e3b76f; --fp-gold-hi:#efc887; --fp-line:rgba(232,223,206,.10); --fp-line-2:rgba(232,223,206,.16); --fp-panel:#181d1a; --fp-raise:#1f2521; --fp-text:#eeeae2; --fp-muted:#9aa199; --fp-dim:#7a827a; }
+body { -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+/* Headings: one family. The gold serif was the "AI luxury" tell. */
+.brand-lockup h1, .notebook-panel>header b { font-family:Manrope, sans-serif !important; font-weight:700; letter-spacing:-.025em; }
+.brand-lockup h1 { font-size:17px; }
+.brand-lockup p, .studio-label { font:600 10.5px Manrope, sans-serif !important; letter-spacing:.04em; text-transform:none; color:var(--fp-dim); }
+.brand-mark { border-color:var(--fp-line-2); border-radius:10px; box-shadow:0 1px 0 rgba(255,255,255,.04) inset; }
+.studio-header { background:rgba(18,22,20,.86); -webkit-backdrop-filter:saturate(1.4) blur(14px); backdrop-filter:saturate(1.4) blur(14px); border-bottom-color:var(--fp-line); }
+/* Buttons */
+.action-button { height:38px; border-radius:10px; font-size:13px; font-weight:600; letter-spacing:-.005em; }
+.action-button.secondary { background:var(--fp-raise); border-color:var(--fp-line-2); color:#d9ddd6; }
+.action-button.primary { background:var(--fp-gold); color:#17150f; box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 1px 2px rgba(0,0,0,.35), 0 8px 20px -10px rgba(227,183,111,.55); }
+.action-button.primary:hover { background:var(--fp-gold-hi); transform:none; }
+.icon-button { border-radius:10px; background:var(--fp-raise); border:1px solid var(--fp-line); }
+/* Rail: readable labels instead of 7-9px mono */
+.control-rail { background:#161b18; border-right-color:var(--fp-line); }
+.control-section { padding:22px 20px; border-bottom-color:var(--fp-line); }
+.section-heading span { font:600 11px Manrope, sans-serif; color:#c2914c; }
+.section-heading h2 { font-size:12.5px; letter-spacing:.04em; font-weight:700; color:var(--fp-text); }
+.section-heading strong { font-size:11.5px; color:var(--fp-muted); }
+.tool-grid button { height:62px; border-radius:10px; background:var(--fp-raise); border:1px solid var(--fp-line); color:var(--fp-muted); }
+.tool-grid button.active { border-color:rgba(227,183,111,.55); background:#2c2719; box-shadow:0 0 0 3px rgba(227,183,111,.10); }
+.tool-grid span { font-size:11px; }
+.control-hint { font-size:11.5px; color:var(--fp-dim); }
+.mode-block label, .project-field span, .canvas-option-label, .paint-property-title span, .paint-properties label>span { font:600 11px Manrope, sans-serif !important; letter-spacing:.02em; text-transform:none; color:var(--fp-muted); }
+.segmented-control { border:1px solid var(--fp-line); border-radius:10px; }
+.segmented-control button { font-size:11.5px; font-weight:600; padding:8px 4px; }
+.segmented-control button.active { background:#2b322d; box-shadow:0 1px 2px rgba(0,0,0,.35), 0 0 0 1px var(--fp-line-2) inset; }
+.paint-wells button.active { box-shadow:0 0 0 2px var(--fp-gold), 0 0 0 4px #161b18; }
+.movement-label { font-size:12px; }
+.movement-label button, .spin-buttons button, .spin-presets button, .surface-options button, .export-options button, .transparent-toggle, .cup-summary>button { font-size:11px; }
+.spin-console, .paint-properties, .recipe-composer { border-color:var(--fp-line-2); border-radius:12px; background:#141915; }
+.spin-readout b { font-size:12px; } .spin-readout small { font:500 10px Manrope, sans-serif; } .spin-scale { font:500 9.5px Manrope, sans-serif; }
+.spin-buttons button { height:34px; border-radius:8px; }
+.cup-summary small { font:500 9.5px Manrope, sans-serif; }
+.paint-property-title strong { font-size:11.5px; }
+.paint-properties select, .project-field input, .project-field textarea, .recipe-composer input, .recipe-composer textarea { font-size:13px; border-radius:9px; border-color:var(--fp-line-2); }
+.paint-properties select:focus, .project-field input:focus, .project-field textarea:focus, .recipe-composer input:focus, .recipe-composer textarea:focus { border-color:rgba(227,183,111,.6); box-shadow:0 0 0 3px rgba(227,183,111,.12); }
+/* Stage */
+.stage-meta, .stage-footer { font:600 11px Manrope, sans-serif; letter-spacing:.02em; text-transform:none; color:var(--fp-dim); }
+.canvas-frame { border-color:var(--fp-line-2); border-radius:12px; padding:8px; box-shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 30px 70px -20px rgba(0,0,0,.65); }
+.canvas-surface { border-radius:6px; }
+.studio-toast { border-radius:12px; font-size:13px; }
+/* Notebook + paywall */
+.notebook-panel>header small, .recipe-preview small, .recipe-load small { font-size:11px; }
+.recipe-preview b, .recipe-load b, .recipe-load em { font-size:13px; }
+.recipe-save { border-radius:10px; font-size:13px; }
+.notebook-title { font-size:12px; letter-spacing:.04em; }
+.notebook-title button { font-size:11px; }
+.notebook-empty { font-size:13px; }
+.paywall-card { border-color:var(--fp-line-2); border-radius:20px; box-shadow:0 1px 0 rgba(255,255,255,.04) inset, 0 40px 90px -20px rgba(0,0,0,.7); }
+/* Phone dock */
+@media (max-width:700px) {
+  .mobile-tool-dock { border-color:var(--fp-line-2); border-radius:18px; }
+  .mobile-tool-dock button { font-size:10.5px; font-weight:600; letter-spacing:0; }
+}
+.paywall-title, .legal-page h1, .welcome-sign { font-family:Manrope, sans-serif !important; font-weight:700; letter-spacing:-.025em; }
+.spin-dock-title small, .stage-legal { font-family:Manrope, sans-serif !important; font-size:11px !important; letter-spacing:.02em; }
+/* v1b: drop the numbered-caps headings and mono readouts (both read as AI template) */
+.section-heading span { display:none; }
+.section-heading h2 { font-size:13.5px; letter-spacing:-.01em; text-transform:none; }
+.notebook-title { font-size:13px; letter-spacing:-.005em; text-transform:none; }
+.spin-readout>strong, .spin-dock-speed i, .action-button b, .cup-summary small { font-family:Manrope, sans-serif !important; font-variant-numeric:tabular-nums; font-weight:700; }
+.live-dot { box-shadow:none; }
+.action-button.secondary:hover { background:#272d29; border-color:rgba(232,223,206,.22); }
