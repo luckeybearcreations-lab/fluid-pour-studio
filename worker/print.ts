@@ -33,7 +33,7 @@ export const PRODUCTS: PrintProduct[] = [
   { id: 'canvas-10x8', kind: 'canvas', size: '10 × 8 in', price: 2599 },
 ];
 
-/** Stripe payment link for each size (Luckey Bear Creations Stripe, made Dec 14, 2026). */
+/** Stripe payment link for each size (Lucky Bear Creations Stripe, made Dec 14, 2026). */
 const CHECKOUTS: Record<string, string> = {
   'print-14x11': 'https://buy.stripe.com/28E3cw2skafD4z12GU1sQ1p',
   'print-18x12': 'https://buy.stripe.com/28E3cwaYQdrPe9B3KY1sQ1q',

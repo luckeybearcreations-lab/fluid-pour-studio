@@ -13,7 +13,7 @@ export default function TermsPage() {
       <article>
         <a href="/">← Back to the studio</a>
         <h1>Terms of Use</h1>
-        <p className="legal-meta">Lucky Bear Fluid Studio · Luckey Bear Creations LLC, Minot, North Dakota · Last updated December 16, 2026</p>
+        <p className="legal-meta">Lucky Bear Fluid Studio · Lucky Bear Creations LLC, Minot, North Dakota · Last updated December 16, 2026</p>
 
         <h2>Using the app</h2>
         <p>Fluid Studio is a digital paint-pouring studio. Pouring, tilting, spinning, undo and redo are free, along with up to 3 saved pours and shareable clips. By using the app you agree to these terms.</p>
@@ -58,7 +58,7 @@ export default function TermsPage() {
         <p>We may update the app and these terms. The current terms are always on this page.</p>
 
         <h2>Contact</h2>
-        <p>Luckey Bear Creations LLC · <a href="mailto:luckeybearcreations@gmail.com">luckeybearcreations@gmail.com</a></p>
+        <p>Lucky Bear Creations LLC · <a href="mailto:luckeybearcreations@gmail.com">luckeybearcreations@gmail.com</a></p>
       </article>
     </main>
   );

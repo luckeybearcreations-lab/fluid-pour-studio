@@ -41,7 +41,7 @@ export default function RootLayout({
         <section className="sr-only" aria-label="About Fluid Pour Studio">
           <h2>What is Fluid Pour Studio?</h2>
           <p>A free acrylic pour painting app for your phone or computer. Try flip cup, Dutch pour, ring pour and cells, then tilt and spin the canvas. No mess, no ads, no account. <a href="https://play.google.com/store/apps/details?id=com.luckybearcreations.fluidstudio">Get it on Google Play</a>.</p>
-          <p>Made by Luckey Bear Creations LLC in Minot, North Dakota. More from the Lucky Bear family: <a href="https://shopluckybears.com">shopluckybears.com</a> and <a href="https://luckybeartap.com">luckybeartap.com</a>.</p>
+          <p>Made by Lucky Bear Creations LLC in Minot, North Dakota. More from the Lucky Bear family: <a href="https://shopluckybears.com">shopluckybears.com</a> and <a href="https://luckybeartap.com">luckybeartap.com</a>.</p>
         </section>
         <script
           type="application/ld+json"
@@ -56,7 +56,7 @@ export default function RootLayout({
               description:
                 "Free acrylic pour painting on your phone or computer. Flip cup, Dutch pour, ring pour and cells, with tilt and spin. No mess, no ads, no account.",
               installUrl: "https://play.google.com/store/apps/details?id=com.luckybearcreations.fluidstudio",
-              publisher: { "@type": "Organization", name: "Luckey Bear Creations LLC", url: "https://www.shopluckybears.com/" },
+              publisher: { "@type": "Organization", name: "Lucky Bear Creations LLC", url: "https://www.shopluckybears.com/" },
               offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
             }),
           }}
