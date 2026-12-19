@@ -13,7 +13,7 @@ export default function PrivacyPage() {
       <article>
         <a href="/">← Back to the studio</a>
         <h1>Privacy Policy</h1>
-        <p className="legal-meta">Lucky Bear Fluid Studio · Luckey Bear Creations LLC, Minot, North Dakota · Last updated December 16, 2026</p>
+        <p className="legal-meta">Lucky Bear Fluid Studio · Lucky Bear Creations LLC, Minot, North Dakota · Last updated December 16, 2026</p>
 
         <h2>The short version</h2>
         <p>Fluid Studio has no accounts, no ads and no tracking or analytics. Your artwork stays on your device unless you choose to download or share it, or you order a phone case, art print or canvas with it.</p>
@@ -56,7 +56,7 @@ export default function PrivacyPage() {
         <p>If this policy changes, the new version will be posted on this page with a new date.</p>
 
         <h2>Contact</h2>
-        <p>Luckey Bear Creations LLC · <a href="mailto:luckeybearcreations@gmail.com">luckeybearcreations@gmail.com</a></p>
+        <p>Lucky Bear Creations LLC · <a href="mailto:luckeybearcreations@gmail.com">luckeybearcreations@gmail.com</a></p>
       </article>
     </main>
   );
