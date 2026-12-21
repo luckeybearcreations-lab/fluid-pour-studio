@@ -32,3 +32,18 @@ recovery-test-output/
 
 # Local worker secrets
 .dev.vars
+
+# Secrets: never commit (added during the mini PC move)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+anyscale
+anyscale.pub
+.ssh/
+.dev.vars
