@@ -380,3 +380,13 @@ body { -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
 .spin-readout>strong, .spin-dock-speed i, .action-button b, .cup-summary small { font-family:Manrope, sans-serif !important; font-variant-numeric:tabular-nums; font-weight:700; }
 .live-dot { box-shadow:none; }
 .action-button.secondary:hover { background:#272d29; border-color:rgba(232,223,206,.22); }
+/* v1c (Dec 26): top bar fit with Phone case + Print on the website. Labels never wrap to two lines. */
+.action-button, .brand-lockup h1, .studio-label { white-space:nowrap; }
+@media (min-width:701px) and (max-width:1680px) { .header-actions { gap:6px; } .header-actions .action-button { padding:0 10px; font-size:12.5px; } }
+@media (min-width:701px) and (max-width:1560px) {
+  .header-actions [aria-label="Open Lucky Bear project"] .action-label,
+  .header-actions [aria-label="Download Lucky Bear project"] .action-label,
+  .header-actions [aria-label="Export 2× PNG"] .action-label,
+  .header-actions [aria-label="Clear canvas"] .action-label { display:none; }
+  .studio-label { display:none; }
+}
