@@ -18,7 +18,8 @@ export function homeAddress(): string | null {
   const local = hostname === 'localhost' || hostname === '127.0.0.1' || hostname.endsWith('.localhost') || hostname.endsWith('.test');
   // The test copy (fluidpourstudio-test.*) must stay put: sending it to the home
   // address would quietly swap the test build for the live app.
-  const testCopy = hostname.startsWith('fluidpourstudio-test.');
+  // So must a private preview of one uploaded version (<version>-fluidpourstudio.*).
+  const testCopy = hostname.startsWith('fluidpourstudio-test.') || /^[0-9a-f]{8}-fluidpourstudio\./.test(hostname);
   if (hostname === HOME_HOST || local || testCopy) return null;
   return `https://${HOME_HOST}${pathname}${search}`;
 }

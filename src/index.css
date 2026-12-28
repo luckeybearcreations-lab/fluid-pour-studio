@@ -357,7 +357,7 @@ body { -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
 .stage-meta, .stage-footer { font:600 11px Manrope, sans-serif; letter-spacing:.02em; text-transform:none; color:var(--fp-dim); }
 .canvas-frame { border-color:var(--fp-line-2); border-radius:12px; padding:8px; box-shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 30px 70px -20px rgba(0,0,0,.65); }
 .canvas-surface { border-radius:6px; }
-.studio-toast { border-radius:12px; font-size:13px; }
+.studio-toast { border-radius:12px; font-size:13px; pointer-events:none; }
 /* Notebook + paywall */
 .notebook-panel>header small, .recipe-preview small, .recipe-load small { font-size:11px; }
 .recipe-preview b, .recipe-load b, .recipe-load em { font-size:13px; }
