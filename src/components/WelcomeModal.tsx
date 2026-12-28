@@ -41,7 +41,7 @@ const STEPS: { icon: React.ReactNode; title: string; text: string }[] = [
   { icon: <Palette size={16} />, title: 'Fill your cup', text: 'Tap Mix and pick up to five colors.' },
   { icon: <Droplets size={16} />, title: 'Pour', text: 'Hold and drag on the canvas. Try Flip Cup, Swipe, Tree Ring and more.' },
   { icon: <Move size={16} />, title: 'Tilt and spin', text: 'Use Tilt or the turntable to stretch the paint and open up cells.' },
-  { icon: <Save size={16} />, title: 'Keep it', text: 'Save your pour, or tap Clip to record a short video to share.' },
+  { icon: <Save size={16} />, title: 'Keep it', text: 'Tap Share to send a picture, or Clip for a short video.' },
 ];
 
 export const WelcomeModal: React.FC<WelcomeModalProps> = ({ open, playApp, onClose }) => {

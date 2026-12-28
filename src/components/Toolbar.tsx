@@ -29,9 +29,9 @@ const Toolbar: React.FC<Props> = ({ tool, onToolChange, pourMode, onPourModeChan
   const active = TOOLS.find(t => t.id === tool);
   return <section className="control-section">
     <div className="section-heading"><span>01</span><h2>Technique</h2></div>
-    <div className="tool-grid">{TOOLS.map(t => <button key={t.id} onClick={() => onToolChange(t.id)} title={t.hint} className={tool === t.id ? 'active' : ''}>{t.icon}<span>{t.label}</span></button>)}</div>
+    <div className="tool-grid">{TOOLS.map(t => <button key={t.id} onClick={() => onToolChange(t.id)} title={t.hint} aria-pressed={tool === t.id} className={tool === t.id ? 'active' : ''}>{t.icon}<span>{t.label}</span></button>)}</div>
     <p className="control-hint">{active?.hint}</p>
-    {tool === 'pour' && <div className="mode-block"><label>Pour character</label><div className="segmented-control">{MODES.map(m => <button key={m.id} onClick={() => onPourModeChange(m.id)} className={pourMode === m.id ? 'active' : ''}>{m.icon}{m.label}</button>)}</div></div>}
+    {tool === 'pour' && <div className="mode-block"><label>Pour character</label><div className="segmented-control">{MODES.map(m => <button key={m.id} onClick={() => onPourModeChange(m.id)} aria-pressed={pourMode === m.id} className={pourMode === m.id ? 'active' : ''}>{m.icon}{m.label}</button>)}</div></div>}
   </section>;
 };
 export default Toolbar;
