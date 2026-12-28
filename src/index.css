@@ -390,3 +390,6 @@ body { -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
   .header-actions [aria-label="Clear canvas"] .action-label { display:none; }
   .studio-label { display:none; }
 }
+
+/* Phones: a blurred header traps the More menu behind the canvas, so the header goes solid there. */
+@media (max-width: 700px) { .studio-header { background: #121614; -webkit-backdrop-filter: none; backdrop-filter: none; } }
