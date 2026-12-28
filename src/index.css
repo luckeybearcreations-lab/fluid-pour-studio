@@ -393,3 +393,11 @@ body { -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
 
 /* Phones: a blurred header traps the More menu behind the canvas, so the header goes solid there. */
 @media (max-width: 700px) { .studio-header { background: #121614; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+/* Version 2: Share comes first over the canvas, and the row wraps instead of running off a small phone. */
+.canvas-quick { right: 18px; flex-wrap: wrap; pointer-events: none; }
+.canvas-quick button { pointer-events: auto; }
+.canvas-quick button.share-quick { border-color: rgba(227,183,111,.65); background: #e3b76f; color: #17150f; }
+.canvas-quick button.share-quick:hover { color: #17150f; background: #efc887; }
+@media (max-width: 700px) { .canvas-quick { right: 10px; } }
+@media (min-width: 701px) { .share-menu { display: none !important; } }

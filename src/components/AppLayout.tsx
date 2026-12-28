@@ -15,6 +15,7 @@ import { CanvasSurface, PhysicsParams, PourMode, Tool } from '@/lib/fluidEngine'
 import { PaintColor, DEFAULT_COLOR, PALETTE, lighten } from '@/lib/palette';
 import { GalleryItem, fetchPours, savePour, deletePour, syncLocalPours } from '@/lib/gallery';
 import { looksBlank } from '@/lib/blankCheck';
+import { SHARE_EDGE, signPicture } from '@/lib/sharePicture';
 import { DEFAULT_PHYSICS, downloadFluidProject, FluidProjectData, normalizeFluidProject } from '@/lib/projectFile';
 import { Save, Download, Trash2, Images, PanelLeft, Loader2, CloudOff, Sparkles, BookOpen, WandSparkles, Droplets, Move, CircleDot, Palette, Undo2, Redo2, FolderDown, FolderOpen, MoreHorizontal, Rewind, LocateFixed, Square, Pause, Video, Share2, X, Smartphone, HelpCircle, Frame, Maximize2, Minimize2, ChevronRight, Check, Plus } from 'lucide-react';
 
@@ -268,6 +269,28 @@ const AppLayout: React.FC = () => {
   };
   const closeClip = () => { setClip(null); setClipState('idle'); };
 
+  // Share a picture of the pour. Free: it is sized for posting, while Pro keeps the print-ready PNG.
+  const [sharing, setSharing] = useState(false);
+  const sharePour = async () => {
+    if (sharing) return;
+    setSharing(true);
+    try {
+      const blob = await canvasRef.current?.exportPrintBlob(SHARE_EDGE);
+      if (!blob || await looksBlank(blob)) { showToast('Pour some paint first, then share it.'); return; }
+      const file = new File([await signPicture(blob)], 'my-fluid-pour.jpg', { type: 'image/jpeg' });
+      if (navigator.canShare?.({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: 'My fluid pour', text: 'I made this in Fluid Pour Studio. Try it free: https://fluidpour.shopluckybears.com' }); } catch { /* closed the share sheet */ }
+        return;
+      }
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.download = file.name; link.href = url; link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      showToast('Picture saved. Share it from your downloads.', 4000);
+    } catch { showToast('Could not make the picture. Please try again.'); }
+    finally { setSharing(false); }
+  };
+
   const requirePro = (feature: 'save' | 'export', action: () => void) => {
     if (isPro) { action(); return; }
     setPaywallFeature(feature);
@@ -361,6 +384,17 @@ const AppLayout: React.FC = () => {
     window.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('fullscreenchange', onChange); window.removeEventListener('keydown', onKey); };
   }, []);
+  // Escape closes whichever menu or panel is open, so a keyboard never gets stuck.
+  useEffect(() => {
+    if (!moreOpen && !galleryOpen && !notebookOpen && !(narrow && sidebarOpen)) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setMoreOpen(false); setGalleryOpen(false); setNotebookOpen(false);
+      if (narrow) setSidebarOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [moreOpen, galleryOpen, notebookOpen, narrow, sidebarOpen]);
   useEffect(() => { if (!focusMode) { setPaintRailOpen(false); setFocusAspect(null); setFitSize(null); } }, [focusMode]);
   // Keep the locked shape as big as the screen allows, also when the phone turns.
   useEffect(() => {
@@ -486,14 +520,15 @@ const AppLayout: React.FC = () => {
           <button onClick={() => setMoreOpen(o => !o)} className="action-button secondary compact more-toggle" aria-label="More actions" aria-expanded={moreOpen} aria-controls="header-more"><MoreHorizontal /></button>
           {moreOpen && <div className="more-backdrop" onClick={() => setMoreOpen(false)} aria-hidden="true" />}
           <div id="header-more" className={`header-more ${moreOpen ? 'open' : ''}`} onClick={() => setMoreOpen(false)}>
-          <button onClick={surpriseMe} className="action-button secondary" title="Create a random studio recipe" aria-label="Surprise me with a recipe"><WandSparkles /><span className="action-label">Surprise</span></button>
+          <button onClick={sharePour} disabled={sharing} className="action-button secondary share-menu" title="Share a picture of this pour" aria-label="Share a picture of this pour"><Share2 /><span className="action-label">Share</span></button>
+          <button onClick={surpriseMe} className="action-button secondary" title="Create a random studio recipe" aria-label="Surprise me with a recipe"><WandSparkles /><span className="action-label">Surprise me</span></button>
           <button onClick={() => setNotebookOpen(true)} className="action-button secondary" aria-label="Open recipe lab"><BookOpen /><span className="action-label">Recipes</span></button>
-          <button onClick={() => setGalleryOpen(true)} className="action-button secondary" aria-label="Open saved pours"><Images /><span className="action-label">Gallery</span>{gallery.length > 0 && <b>{gallery.length}</b>}</button>
-          <button onClick={() => projectInputRef.current?.click()} className="action-button secondary" title="Open Lucky Bear project" aria-label="Open Lucky Bear project"><FolderOpen /><span className="action-label">Open</span></button>
-          <button onClick={handleSaveProject} className="action-button secondary" title="Download Lucky Bear project" aria-label="Download Lucky Bear project"><FolderDown /><span className="action-label">Project</span></button>
-          <button onClick={() => requirePro('export', handleExport)} className="action-button secondary" title={`Export ${exportScale}× PNG`} aria-label={`Export ${exportScale}× PNG`}><Download /><span className="action-label">Export</span></button>
+          <button onClick={() => setGalleryOpen(true)} className="action-button secondary" aria-label="Open saved pours"><Images /><span className="action-label">My pours</span>{gallery.length > 0 && <b>{gallery.length}</b>}</button>
+          <button onClick={() => projectInputRef.current?.click()} className="action-button secondary" title="Open Lucky Bear project" aria-label="Open Lucky Bear project"><FolderOpen /><span className="action-label">Open a file</span></button>
+          <button onClick={handleSaveProject} className="action-button secondary" title="Download Lucky Bear project" aria-label="Download Lucky Bear project"><FolderDown /><span className="action-label">Save as a file</span></button>
+          <button onClick={() => requirePro('export', handleExport)} className="action-button secondary" title={`Export ${exportScale}× PNG`} aria-label={`Export ${exportScale}× PNG`}><Download /><span className="action-label">Print-ready PNG</span></button>
           {caseEnabled && !playApp && <button onClick={orderPhoneCase} disabled={caseSending} className="action-button secondary" title="Put this pour on a phone case" aria-label="Put this pour on a phone case"><Smartphone /><span className="action-label">Phone case</span></button>}
-          {printEnabled && !playApp && <button onClick={() => setPrintOpen(true)} className="action-button secondary" title="Order this pour as a print or canvas" aria-label="Order this pour as a print or canvas"><Frame /><span className="action-label">Print</span></button>}
+          {printEnabled && !playApp && <button onClick={() => setPrintOpen(true)} className="action-button secondary" title="Order this pour as a print or canvas" aria-label="Order this pour as a print or canvas"><Frame /><span className="action-label">Order a print</span></button>}
           <button onClick={() => setWelcomeOpen(true)} className="action-button secondary" aria-label="Open welcome and tips"><HelpCircle /><span className="action-label">Tips</span></button>
           <button onClick={event => { if (!confirmClear) event.stopPropagation(); handleClear(); }} className={`action-button secondary ${confirmClear ? 'danger' : ''}`} aria-label={confirmClear ? 'Confirm clear canvas' : 'Clear canvas'}><Trash2 /><span className="action-label">{confirmClear ? 'Confirm' : 'Clear'}</span></button>
           </div>
@@ -534,9 +569,9 @@ const AppLayout: React.FC = () => {
               </button>
               <div className="paint-rail-body" aria-hidden={!paintRailOpen}>
                 <div className="paint-rail-tools">
-                  <button className={tool === 'pour' ? 'active' : ''} onClick={() => setTool('pour')} aria-label="Use pour tool"><Droplets /></button>
-                  <button className={tool === 'tilt' ? 'active' : ''} onClick={() => setTool('tilt')} aria-label="Use tilt tool"><Move /></button>
-                  <button className={tool === 'cell' ? 'active' : ''} onClick={() => setTool('cell')} aria-label="Use cell tool"><CircleDot /></button>
+                  <button className={tool === 'pour' ? 'active' : ''} onClick={() => setTool('pour')} aria-pressed={tool === 'pour'} aria-label="Use pour tool"><Droplets /></button>
+                  <button className={tool === 'tilt' ? 'active' : ''} onClick={() => setTool('tilt')} aria-pressed={tool === 'tilt'} aria-label="Use tilt tool"><Move /></button>
+                  <button className={tool === 'cell' ? 'active' : ''} onClick={() => setTool('cell')} aria-pressed={tool === 'cell'} aria-label="Use cell tool"><CircleDot /></button>
                 </div>
                 <div className="paint-rail-cup" aria-label={`${cupColors.length} paints in the cup`}>
                   {cupColors.map((paint, i) => <button key={`${paint.id}-${i}`} className={paint.id === color.id ? 'active' : ''} onClick={() => setColor(paint)} aria-label={`Select ${paint.name}`} style={{ background: paint.hex }} />)}
@@ -551,6 +586,7 @@ const AppLayout: React.FC = () => {
             </div>}
             <div className="canvas-quick">
               {!focusMode && <button onClick={enterFocus} title="Full screen pouring" aria-label="Full screen pouring"><Maximize2 /></button>}
+              <button onClick={sharePour} disabled={sharing} className="share-quick" title="Share a picture of this pour" aria-label="Share a picture of this pour">{sharing ? <Loader2 className="animate-spin" /> : <Share2 />}<span>Share</span></button>
               <button onClick={handleRewind} title="Step back about 2 seconds" aria-label="Step back about 2 seconds"><Rewind /><span>2s</span></button>
               {clipState === 'recording'
                 ? <button onClick={() => stopClipRef.current?.()} className="recording" aria-label="Stop recording the clip"><i className="rec-dot" /><span>Stop</span></button>
@@ -574,9 +610,9 @@ const AppLayout: React.FC = () => {
       </div>
 
       <nav className="mobile-tool-dock" aria-label="Quick studio tools">
-        <button className={tool === 'pour' ? 'active' : ''} onClick={() => setTool('pour')} aria-label="Use pour tool"><Droplets /><span>Pour</span></button>
-        <button className={tool === 'tilt' ? 'active' : ''} onClick={() => setTool('tilt')} aria-label="Use tilt tool"><Move /><span>Tilt</span></button>
-        <button className={tool === 'cell' ? 'active' : ''} onClick={() => setTool('cell')} aria-label="Use cell tool"><CircleDot /><span>Cells</span></button>
+        <button className={tool === 'pour' ? 'active' : ''} onClick={() => setTool('pour')} aria-pressed={tool === 'pour'} aria-label="Use pour tool"><Droplets /><span>Pour</span></button>
+        <button className={tool === 'tilt' ? 'active' : ''} onClick={() => setTool('tilt')} aria-pressed={tool === 'tilt'} aria-label="Use tilt tool"><Move /><span>Tilt</span></button>
+        <button className={tool === 'cell' ? 'active' : ''} onClick={() => setTool('cell')} aria-pressed={tool === 'cell'} aria-label="Use cell tool"><CircleDot /><span>Cells</span></button>
         <button onClick={() => setSidebarOpen(true)} aria-label="Open paint and physics controls"><i className="dock-swatch" style={{ background: color.hex }}><Palette /></i><span>Mix</span></button>
         <button className={notebookOpen ? 'active' : ''} onClick={() => setNotebookOpen(true)} aria-label="Open recipe lab"><BookOpen /><span>Recipes</span></button>
       </nav>
@@ -586,7 +622,7 @@ const AppLayout: React.FC = () => {
       <PaywallModal open={paywallOpen} feature={paywallFeature} note={paywallFeature === 'save' ? `You have used your ${FREE_SAVES} free saves. Go Pro for unlimited saves, or delete a saved pour to make room.` : undefined} onClose={() => setPaywallOpen(false)} movedTo={movedTo ?? undefined} play={playApp ? { price: playPrice, onBuy: buyWithPlay, onRestore: restoreWithPlay } : undefined} />
       <WelcomeModal open={welcomeOpen} playApp={playApp} onClose={closeWelcome} />
       <PrintModal open={printOpen} products={printProducts} sending={printSending} onPick={orderPrint} onClose={() => setPrintOpen(false)} />
-      {toast && <div className="studio-toast">{toast}</div>}
+      <div role="status" aria-live="polite">{toast && <div className="studio-toast">{toast}</div>}</div>
     </div>
   );
 };
