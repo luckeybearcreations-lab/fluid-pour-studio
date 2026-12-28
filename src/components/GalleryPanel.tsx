@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, Trash2, Download, FolderOpen, ImageOff, CloudOff, Loader2, RefreshCw } from 'lucide-react';
 import { GalleryItem } from '@/lib/gallery';
+import { SAMPLE_POURS, SamplePour } from '@/lib/samples';
 import { isCloudConfigured } from '@/lib/supabase';
 
 export type { GalleryItem };
@@ -13,11 +14,12 @@ interface Props {
   syncing: boolean;
   onClose: () => void;
   onLoad: (item: GalleryItem) => void;
+  onLoadSample: (sample: SamplePour) => void;
   onDelete: (item: GalleryItem) => void;
   onSync: () => void;
 }
 
-const GalleryPanel: React.FC<Props> = ({ open, items, loading, offline, syncing, onClose, onLoad, onDelete, onSync }) => {
+const GalleryPanel: React.FC<Props> = ({ open, items, loading, offline, syncing, onClose, onLoad, onLoadSample, onDelete, onSync }) => {
   const download = async (item: GalleryItem) => {
     try {
       const res = await fetch(item.full);
@@ -86,11 +88,27 @@ const GalleryPanel: React.FC<Props> = ({ open, items, loading, offline, syncing,
               <p className="text-sm">Loading your pours…</p>
             </div>
           ) : items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center text-center py-20 text-zinc-500">
-              <ImageOff className="w-10 h-10 mb-3 opacity-40" />
-              <p className="text-sm font-medium text-zinc-400">No saved pours yet</p>
-              <p className="text-xs mt-1 max-w-[220px]">Create something beautiful, then hit Save in the top bar to keep it here.</p>
-            </div>
+            <>
+              <div className="flex flex-col items-center justify-center text-center py-10 text-zinc-500">
+                <ImageOff className="w-10 h-10 mb-3 opacity-40" />
+                <p className="text-sm font-medium text-zinc-400">No saved pours yet</p>
+                <p className="text-xs mt-1 max-w-[220px]">Create something beautiful, then hit Save in the top bar to keep it here.</p>
+              </div>
+              <h3 className="text-sm font-semibold text-zinc-100">Or start from one of ours</h3>
+              <p className="text-xs mt-1 mb-3 text-zinc-400">Tap a pour to put it on your canvas, then paint over it.</p>
+              <div className="grid grid-cols-2 gap-3">
+                {SAMPLE_POURS.map(sample => (
+                  <button
+                    key={sample.id}
+                    onClick={() => onLoadSample(sample)}
+                    className="group block w-full text-left rounded-lg overflow-hidden ring-1 ring-white/10 bg-zinc-900 hover:ring-amber-500/60 transition-shadow"
+                  >
+                    <img src={sample.thumb} alt="" width={400} height={300} loading="lazy" className="w-full aspect-[4/3] object-cover group-hover:opacity-80 transition-opacity" />
+                    <span className="block p-2 text-[11px] font-medium text-zinc-200">{sample.name}</span>
+                  </button>
+                ))}
+              </div>
+            </>
           ) : (
             <div className="grid grid-cols-2 gap-3">
               {items.map(item => (
