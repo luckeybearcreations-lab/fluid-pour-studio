@@ -14,6 +14,7 @@ import { useProSession, MANAGE_SUBSCRIPTION_URL, HOME_HOST, homeAddress } from '
 import { CanvasSurface, PhysicsParams, PourMode, Tool } from '@/lib/fluidEngine';
 import { PaintColor, DEFAULT_COLOR, PALETTE, lighten } from '@/lib/palette';
 import { GalleryItem, fetchPours, savePour, deletePour, syncLocalPours } from '@/lib/gallery';
+import { SamplePour, samplePicture } from '@/lib/samples';
 import { looksBlank } from '@/lib/blankCheck';
 import { SHARE_EDGE, signPicture } from '@/lib/sharePicture';
 import { DEFAULT_PHYSICS, downloadFluidProject, FluidProjectData, normalizeFluidProject } from '@/lib/projectFile';
@@ -46,6 +47,8 @@ const AppLayout: React.FC = () => {
   };
   const [paywallFeature, setPaywallFeature] = useState<'save' | 'export'>('save');
   const canvasRef = useRef<FluidCanvasHandle>(null);
+  // The box the canvas fills; samples are cut to its shape.
+  const fitRef = useRef<HTMLDivElement>(null);
   // Phone case orders (worker/case.ts): website only, and only once the server has them set up.
   const [caseEnabled, setCaseEnabled] = useState(false);
   const [caseSending, setCaseSending] = useState(false);
@@ -315,6 +318,14 @@ const AppLayout: React.FC = () => {
   const handleLoad = (item: GalleryItem) => {
     canvasRef.current?.loadSnapshot(item.full); setGalleryOpen(false); setTilt({ x: 0, y: 0 }); setSpin(0); showToast(`Loaded ${item.name}`);
   };
+  const handleLoadSample = async (sample: SamplePour) => {
+    const box = fitRef.current;
+    if (!box) return;
+    try {
+      const picture = await samplePicture(sample, box.clientWidth, box.clientHeight);
+      canvasRef.current?.loadSnapshot(picture); setGalleryOpen(false); setTilt({ x: 0, y: 0 }); setSpin(0); showToast(`Loaded ${sample.name}. Paint over it to make it yours.`);
+    } catch { showToast('Could not load that pour. Check your connection and try again.'); }
+  };
   const handleDelete = async (item: GalleryItem) => {
     setGallery(prev => prev.filter(g => g.id !== item.id));
     try { await deletePour(item); } catch { showToast('Could not delete from cloud'); refreshGallery(); }
@@ -558,7 +569,7 @@ const AppLayout: React.FC = () => {
             <div className="stage-tip"><Sparkles /> Hold and move to pour</div>
           </div>
           <div ref={frameRef} className={`canvas-frame ${pouring ? 'pouring' : ''} ${fitSize ? 'fitted' : ''}`}>
-            <div className="canvas-fit" style={fitSize ? { width: fitSize.w, height: fitSize.h } : undefined}>
+            <div ref={fitRef} className="canvas-fit" style={fitSize ? { width: fitSize.w, height: fitSize.h } : undefined}>
             <FluidCanvas ref={canvasRef} tool={tool} pourMode={pourMode} color={color} cupColors={cupColors} params={params} tilt={tilt} spin={spin} surface={surface} paused={paused} onTiltChange={changeTilt} onTiltEnd={handleTiltEnd} onStats={(particles, cells, unit) => setStats({ particles, cells, unit })} />
             </div>
             <SpinDock spin={spin} onSpinChange={setSpin} frameRef={frameRef} />
@@ -617,7 +628,7 @@ const AppLayout: React.FC = () => {
         <button className={notebookOpen ? 'active' : ''} onClick={() => setNotebookOpen(true)} aria-label="Open recipe lab"><BookOpen /><span>Recipes</span></button>
       </nav>
 
-      <GalleryPanel open={galleryOpen} items={gallery} loading={galleryLoading} offline={offline} syncing={syncing} onClose={() => setGalleryOpen(false)} onLoad={handleLoad} onDelete={handleDelete} onSync={handleSync} />
+      <GalleryPanel open={galleryOpen} items={gallery} loading={galleryLoading} offline={offline} syncing={syncing} onClose={() => setGalleryOpen(false)} onLoad={handleLoad} onLoadSample={handleLoadSample} onDelete={handleDelete} onSync={handleSync} />
       <StudioNotebook open={notebookOpen} color={color} mode={pourMode} params={params} onClose={() => setNotebookOpen(false)} onLoad={loadRecipe} />
       <PaywallModal open={paywallOpen} feature={paywallFeature} note={paywallFeature === 'save' ? `You have used your ${FREE_SAVES} free saves. Go Pro for unlimited saves, or delete a saved pour to make room.` : undefined} onClose={() => setPaywallOpen(false)} movedTo={movedTo ?? undefined} play={playApp ? { price: playPrice, onBuy: buyWithPlay, onRestore: restoreWithPlay } : undefined} />
       <WelcomeModal open={welcomeOpen} playApp={playApp} onClose={closeWelcome} />

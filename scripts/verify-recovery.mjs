@@ -99,6 +99,21 @@ assert.equal(legacyRc3.params.silicone, .35);
 assert.equal(legacyRc3.cupColors[0].silicone, .3);
 assert.equal(legacyRc3.cupColors[0].amount, 44);
 
+{
+  // Sample pours: the files ship with the app, and a sample fills any canvas shape without stretching.
+  const { SAMPLE_POURS, coverCrop } = await importBundle('src/lib/samples.ts');
+  assert.equal(SAMPLE_POURS.length, 2);
+  for (const sample of SAMPLE_POURS) {
+    for (const file of [sample.thumb, sample.full]) assert.equal(await exists(`public${file}`), true, `${file} must ship with the app`);
+  }
+  for (const [w, h] of [[390, 600], [1200, 700], [500, 500], [300, 1200]]) {
+    const crop = coverCrop(1080, 1550, w, h);
+    assert.ok(Math.abs(crop.w / crop.h - w / h) < 1e-9, 'the cut keeps the canvas shape');
+    assert.ok(crop.x >= -1e-9 && crop.y >= -1e-9 && crop.x + crop.w <= 1080 + 1e-9 && crop.y + crop.h <= 1550 + 1e-9, 'the cut stays inside the picture');
+  }
+  console.log('Sample pour files and canvas fit verified.');
+}
+
 const { mixPigments, blendHex } = await importBundle('src/lib/palette.ts');
 const mixedPigment = mixPigments('#ff0000', '#0000ff', .5);
 assert.match(mixedPigment, /^#[0-9a-f]{6}$/i);
