@@ -14,6 +14,8 @@ export default defineConfig(async () => {
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
         config: {
           main: "./worker/index.ts",
+          // Pinned so that a tool update doesn't change how Cloudflare runs the app.
+          compatibility_date: "2026-05-15",
           compatibility_flags: ["nodejs_compat"],
           // Artwork for phone case orders (worker/case.ts).
           r2_buckets: [{ binding: "CASE_ART", bucket_name: "fluidpour-case-art" }],
