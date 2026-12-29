@@ -1,7 +1,7 @@
 # Lucky Bear Fluid Pour Studio — Deploy Checklist
 
 ## Prerequisites
-- Node >= 22 installed (`node --version`)
+- Node >= 22.19 installed (`node --version`)
 - Wrangler authenticated (`wrangler whoami` — same account as corbettstory)
 
 ## 1. Create your .env file
