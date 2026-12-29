@@ -5,6 +5,26 @@
 export const SHARE_EDGE = 1080;
 const CREDIT = 'Made with Fluid Pour Studio by Lucky Bear';
 
+/** The picture at no more than `edge` pixels on its long side. */
+export async function shrinkPicture(picture: Blob, edge: number): Promise<Blob> {
+  const url = URL.createObjectURL(picture);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const scale = edge / Math.max(img.naturalWidth, img.naturalHeight);
+    if (scale >= 1) return picture;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Could not resize the picture');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return await new Promise<Blob>((resolve, reject) => canvas.toBlob(out => (out ? resolve(out) : reject(new Error('Could not resize the picture'))), 'image/jpeg', 0.9));
+  } finally { URL.revokeObjectURL(url); }
+}
+
 export async function signPicture(picture: Blob): Promise<Blob> {
   if (typeof createImageBitmap !== 'function') return picture;
   let bitmap: ImageBitmap;

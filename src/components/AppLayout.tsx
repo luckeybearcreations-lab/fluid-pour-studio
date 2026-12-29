@@ -13,7 +13,8 @@ import { PrintModal, type PrintProduct } from '@/components/PrintModal';
 import { useProSession, MANAGE_SUBSCRIPTION_URL, HOME_HOST, homeAddress } from '@/lib/useProSession';
 import { CanvasSurface, PhysicsParams, PourMode, Tool } from '@/lib/fluidEngine';
 import { PaintColor, DEFAULT_COLOR, PALETTE, lighten } from '@/lib/palette';
-import { GalleryItem, fetchPours, savePour, deletePour, syncLocalPours } from '@/lib/gallery';
+import { GalleryItem, blobToDataUrl, fetchPours, pourPicture, savePour, deletePour, syncLocalPours } from '@/lib/gallery';
+import { HAS_POURS_KEY } from '@/lib/pourStore';
 import { SamplePour, samplePicture } from '@/lib/samples';
 import { looksBlank } from '@/lib/blankCheck';
 import { SHARE_EDGE, signPicture } from '@/lib/sharePicture';
@@ -151,8 +152,9 @@ const AppLayout: React.FC = () => {
   const showToast = (msg: string, ms = 2600) => { setToast(msg); window.clearTimeout(toastTimer.current); toastTimer.current = window.setTimeout(() => setToast(null), ms); };
   const refreshGallery = useCallback(async () => {
     setGalleryLoading(true);
-    const { items, offline: off } = await fetchPours();
+    const { items, offline: off, failed } = await fetchPours();
     setGallery(items); setOffline(off); setGalleryLoading(false);
+    if (failed) showToast('Your saved pours did not open. Reload the page to try again.', 6000);
   }, []);
   useEffect(() => {
     setSidebarOpen(window.innerWidth >= 1024);
@@ -203,7 +205,7 @@ const AppLayout: React.FC = () => {
     if (!home) return;
     let saved = false;
     try {
-      saved = ['lbfps_gallery_v2', 'lbfps_gallery_v1', 'lucky-bear-fluid-recipes-v1'].some(key => {
+      saved = [HAS_POURS_KEY, 'lbfps_gallery_v2', 'lbfps_gallery_v1', 'lucky-bear-fluid-recipes-v1'].some(key => {
         const raw = window.localStorage.getItem(key);
         return Boolean(raw && raw !== '[]');
       });
@@ -302,21 +304,26 @@ const AppLayout: React.FC = () => {
 
   const handleSave = useCallback(async () => {
     if (saving) return;
-    const snap = canvasRef.current?.getSnapshot();
-    if (!snap) return;
+    if (!canvasRef.current) return;
     setSaving(true);
     try {
       const name = `Pour #${gallery.length + 1}`;
-      const { item, offline: savedOffline } = await savePour(name, snap);
-      setGallery(prev => [item, ...prev]); setOffline(savedOffline);
+      const { item, offline: savedOffline, lowRoom } = await savePour(name, full => canvasRef.current?.getSnapshot({ full }));
+      setGallery(prev => [item, ...prev.filter(g => g.id !== item.id)]); setOffline(savedOffline);
+      // The list was still loading when this was saved, and may have been read just before it.
+      if (galleryLoading) refreshGallery();
       const left = FREE_SAVES - gallery.length - 1;
-      showToast(isPro ? 'Saved to your gallery' : left > 0 ? `Saved. ${left} free save${left > 1 ? 's' : ''} left.` : 'Saved. That was your last free save.', 3500);
+      if (lowRoom) showToast('Saved, but this device is almost out of room. Download or delete some pours soon.', 6000);
+      else showToast(isPro ? 'Saved to your gallery' : left > 0 ? `Saved. ${left} free save${left > 1 ? 's' : ''} left.` : 'Saved. That was your last free save.', 3500);
     } catch (e) { showToast(e instanceof Error ? e.message : 'Could not save pour'); }
     finally { setSaving(false); }
-  }, [gallery.length, saving, isPro]);
+  }, [gallery.length, galleryLoading, refreshGallery, saving, isPro]);
 
-  const handleLoad = (item: GalleryItem) => {
-    canvasRef.current?.loadSnapshot(item.full); setGalleryOpen(false); setTilt({ x: 0, y: 0 }); setSpin(0); showToast(`Loaded ${item.name}`);
+  const handleLoad = async (item: GalleryItem) => {
+    let picture: string;
+    try { picture = await blobToDataUrl(await pourPicture(item)); }
+    catch { showToast('Could not open that pour. Please try again.'); return; }
+    canvasRef.current?.loadSnapshot(picture); setGalleryOpen(false); setTilt({ x: 0, y: 0 }); setSpin(0); showToast(`Loaded ${item.name}`);
   };
   const handleLoadSample = async (sample: SamplePour) => {
     const box = fitRef.current;
@@ -328,7 +335,7 @@ const AppLayout: React.FC = () => {
   };
   const handleDelete = async (item: GalleryItem) => {
     setGallery(prev => prev.filter(g => g.id !== item.id));
-    try { await deletePour(item); } catch { showToast('Could not delete from cloud'); refreshGallery(); }
+    try { await deletePour(item); } catch { showToast('Could not delete that pour. Please try again.'); refreshGallery(); }
   };
   const handleSync = async () => {
     if (syncing) return; setSyncing(true);
@@ -628,7 +635,7 @@ const AppLayout: React.FC = () => {
         <button className={notebookOpen ? 'active' : ''} onClick={() => setNotebookOpen(true)} aria-label="Open recipe lab"><BookOpen /><span>Recipes</span></button>
       </nav>
 
-      <GalleryPanel open={galleryOpen} items={gallery} loading={galleryLoading} offline={offline} syncing={syncing} onClose={() => setGalleryOpen(false)} onLoad={handleLoad} onLoadSample={handleLoadSample} onDelete={handleDelete} onSync={handleSync} />
+      <GalleryPanel open={galleryOpen} items={gallery} loading={galleryLoading} offline={offline} isPro={isPro} syncing={syncing} onClose={() => setGalleryOpen(false)} onLoad={handleLoad} onLoadSample={handleLoadSample} onDelete={handleDelete} onSync={handleSync} onProblem={showToast} />
       <StudioNotebook open={notebookOpen} color={color} mode={pourMode} params={params} onClose={() => setNotebookOpen(false)} onLoad={loadRecipe} />
       <PaywallModal open={paywallOpen} feature={paywallFeature} note={paywallFeature === 'save' ? `You have used your ${FREE_SAVES} free saves. Go Pro for unlimited saves, or delete a saved pour to make room.` : undefined} onClose={() => setPaywallOpen(false)} movedTo={movedTo ?? undefined} play={playApp ? { price: playPrice, onBuy: buyWithPlay, onRestore: restoreWithPlay } : undefined} />
       <WelcomeModal open={welcomeOpen} playApp={playApp} onClose={closeWelcome} />

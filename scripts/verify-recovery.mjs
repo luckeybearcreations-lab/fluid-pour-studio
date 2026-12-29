@@ -42,10 +42,11 @@ for (const file of files) {
   }
 }
 
-async function importBundle(entry) {
-  const bundle = await build({ entryPoints: [path.join(root, entry)], bundle: true, format: 'esm', platform: 'browser', write: false });
+/** `fresh` gives a new copy of the module, as after a page reload. */
+async function importBundle(entry, fresh = '') {
+  const bundle = await build({ entryPoints: [path.join(root, entry)], bundle: true, format: 'esm', platform: 'browser', write: false, define: { 'import.meta.env': '{}' } });
   const moduleUrl = `data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`;
-  return import(moduleUrl);
+  return import(fresh ? `${moduleUrl}#${encodeURIComponent(fresh)}` : moduleUrl);
 }
 
 const { normalizeFluidProject, DEFAULT_PHYSICS } = await importBundle('src/lib/projectFile.ts');
@@ -112,6 +113,129 @@ assert.equal(legacyRc3.cupColors[0].amount, 44);
     assert.ok(crop.x >= -1e-9 && crop.y >= -1e-9 && crop.x + crop.w <= 1080 + 1e-9 && crop.y + crop.h <= 1550 + 1e-9, 'the cut stays inside the picture');
   }
   console.log('Sample pour files and canvas fit verified.');
+}
+
+{
+  // Saved pours (src/lib/gallery.ts): none may ever be dropped, and old saves must carry over.
+  const { IDBFactory } = await import('fake-indexeddb');
+  const saved = new Map();
+  const realStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const useStorage = value => Object.defineProperty(globalThis, 'localStorage', { value, configurable: true, writable: true });
+  let room = Infinity;
+  useStorage({
+    getItem: key => saved.get(key) ?? null,
+    removeItem: key => { saved.delete(key); },
+    setItem: (key, value) => {
+      const others = [...saved].reduce((n, [k, v]) => (k === key ? n : n + v.length), 0);
+      if (others + value.length > room) throw new DOMException('full', 'QuotaExceededError');
+      saved.set(key, String(value));
+    },
+  });
+  const picture = text => `data:image/jpeg;base64,${Buffer.from(text).toString('base64')}`;
+  const shot = text => full => ({ full: picture(`${text} ${full ? 'full detail' : 'screen size'}`), thumb: picture('thumb') });
+  const old = n => ({ id: `local-old-${n}`, name: `Old ${n}`, date: 'Dec 1', thumb: picture('thumb'), full: picture(`old picture ${n}`) });
+  const OLD_KEY = 'lbfps_gallery_v2';
+  // Each import is a fresh page load; the browser's storage stays.
+  let load = 0;
+  const openApp = () => importBundle('src/lib/gallery.ts', `load ${load++}`);
+  const textOf = async (gallery, item) => (await gallery.pourPicture(item)).text();
+  const reset = () => { saved.clear(); room = Infinity; globalThis.indexedDB = new IDBFactory(); };
+  try {
+    // Far more than the 40 that used to be kept.
+    reset();
+    let gallery = await openApp();
+    for (let i = 1; i <= 120; i++) await gallery.savePour(`Pour #${i}`, shot(`pour ${i}`));
+    gallery = await openApp();
+    let { items, failed } = await gallery.fetchPours();
+    assert.equal(failed, false);
+    assert.equal(items.length, 120, 'every saved pour must still be there after a reload');
+    assert.equal(items[0].name, 'Pour #120', 'the newest pour comes first');
+    assert.equal(items[119].name, 'Pour #1', 'the oldest pour is kept');
+    assert.equal(await textOf(gallery, items[119]), 'pour 1 full detail', 'saves keep the picture at full detail');
+
+    // Deleting removes that pour and no other.
+    await gallery.deletePour(items[60]);
+    const after = (await (await openApp()).fetchPours()).items;
+    assert.equal(after.length, 119);
+    assert.ok(!after.some(i => i.id === items[60].id));
+
+    // Pours saved by the old version carry over, in order, and the old copy is not touched.
+    reset();
+    const before = JSON.stringify(Array.from({ length: 40 }, (_, i) => old(40 - i)));
+    saved.set(OLD_KEY, before);
+    gallery = await openApp();
+    ({ items } = await gallery.fetchPours());
+    assert.deepEqual(items.map(i => i.name), Array.from({ length: 40 }, (_, i) => `Old ${40 - i}`));
+    assert.equal(await textOf(gallery, items[39]), 'old picture 1');
+    assert.equal(saved.get(OLD_KEY), before, 'the old copy stays, so going back to the old version loses nothing');
+    await gallery.savePour('New', shot('new'));
+    // A deleted old pour must not come back with the old copy.
+    await gallery.deletePour(items[0]);
+    gallery = await openApp();
+    ({ items } = await gallery.fetchPours());
+    assert.equal(items.length, 40);
+    assert.equal(items[0].name, 'New');
+    assert.ok(!items.some(i => i.name === 'Old 40'), 'a deleted pour stays deleted');
+    // A pour saved while the old version was back in use is picked up too.
+    saved.set(OLD_KEY, JSON.stringify([old(99), ...JSON.parse(saved.get(OLD_KEY))]));
+    assert.equal((await (await openApp()).fetchPours()).items.length, 41);
+    // The very first version's saves carry over as well.
+    reset();
+    saved.set('lbfps_gallery_v1', JSON.stringify([old(2), old(1)]));
+    assert.equal((await (await openApp()).fetchPours()).items.length, 2);
+
+    // One damaged old save doesn't hold back the others, and it isn't thrown away.
+    reset();
+    saved.set(OLD_KEY, JSON.stringify([old(3), { ...old(2), full: 'damaged' }, old(1)]));
+    assert.equal((await (await openApp()).fetchPours()).items.length, 3);
+    assert.equal(JSON.parse(saved.get(OLD_KEY)).length, 3);
+
+    // A device without the large storage: saves still work, and a full device says so instead of dropping pours.
+    reset();
+    globalThis.indexedDB = undefined;
+    gallery = await openApp();
+    for (let i = 1; i <= 45; i++) await gallery.savePour(`Small ${i}`, shot(`small ${i}`));
+    ({ items } = await gallery.fetchPours());
+    assert.equal(items.length, 45, 'no pour may be dropped here either');
+    assert.equal(await textOf(gallery, items[44]), 'small 1 screen size');
+    room = [...saved.values()].join('').length + 10;
+    await assert.rejects(gallery.savePour('One too many', shot('x')), /out of room/);
+    assert.equal((await gallery.fetchPours()).items.length, 45);
+
+    // A full device: the save fails out loud and nothing already saved is harmed.
+    reset();
+    gallery = await openApp();
+    await gallery.savePour('Kept', shot('kept'));
+    const { IDBObjectStore } = await import('fake-indexeddb');
+    const realPut = IDBObjectStore.prototype.put;
+    const failPicturesWith = name => {
+      IDBObjectStore.prototype.put = function (value) {
+        if (value.bytes) throw new DOMException('no', name);
+        return realPut.call(this, value);
+      };
+    };
+    try {
+      failPicturesWith('QuotaExceededError');
+      await assert.rejects(gallery.savePour('Too big', shot('x')), /out of room/);
+      assert.deepEqual((await gallery.fetchPours()).items.map(i => i.name), ['Kept']);
+      // Storage that opens but won't take a picture: the pour is still saved, and moves over once it works again.
+      failPicturesWith('UnknownError');
+      await gallery.savePour('Fallback', shot('fallback'));
+      assert.deepEqual((await gallery.fetchPours()).items.map(i => i.name).sort(), ['Fallback', 'Kept']);
+    } finally { IDBObjectStore.prototype.put = realPut; }
+    gallery = await openApp();
+    ({ items } = await gallery.fetchPours());
+    assert.deepEqual(items.map(i => i.name).sort(), ['Fallback', 'Kept']);
+    assert.equal(await textOf(gallery, items.find(i => i.name === 'Fallback')), 'fallback screen size');
+
+    // Storage that won't open must not look like an empty gallery.
+    globalThis.indexedDB = { open: () => { throw new Error('blocked'); } };
+    assert.equal((await (await openApp()).fetchPours()).failed, true);
+  } finally {
+    delete globalThis.indexedDB;
+    if (realStorage) Object.defineProperty(globalThis, 'localStorage', realStorage); else delete globalThis.localStorage;
+  }
+  console.log('Saved pours: no limit, full detail, old saves carried over and full-device cases verified.');
 }
 
 const { mixPigments, blendHex } = await importBundle('src/lib/palette.ts');
