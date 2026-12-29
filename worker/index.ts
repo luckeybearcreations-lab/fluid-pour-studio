@@ -41,6 +41,9 @@ function withSecurityHeaders(response: Response): Response {
   if (response.status === 101) return response;
   const out = new Response(response.body, response);
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) if (!out.headers.has(name)) out.headers.set(name, value);
+  // vinext marks pages as cacheable for a year in shared caches. Don't pass that on:
+  // an old page would point at files that a new version has removed.
+  if (out.headers.get("Cache-Control")?.includes("s-maxage")) out.headers.delete("Cache-Control");
   return out;
 }
 
