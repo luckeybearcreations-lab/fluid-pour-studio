@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, Trash2, Download, FolderOpen, ImageOff, CloudOff, Loader2, RefreshCw } from 'lucide-react';
-import { GalleryItem } from '@/lib/gallery';
+import { GalleryItem, pourPicture } from '@/lib/gallery';
+import { SHARE_EDGE, shrinkPicture } from '@/lib/sharePicture';
 import { SAMPLE_POURS, SamplePour } from '@/lib/samples';
 import { isCloudConfigured } from '@/lib/supabase';
 
@@ -11,28 +12,31 @@ interface Props {
   items: GalleryItem[];
   loading: boolean;
   offline: boolean;
+  isPro: boolean;
   syncing: boolean;
   onClose: () => void;
   onLoad: (item: GalleryItem) => void;
   onLoadSample: (sample: SamplePour) => void;
   onDelete: (item: GalleryItem) => void;
   onSync: () => void;
+  onProblem: (message: string) => void;
 }
 
-const GalleryPanel: React.FC<Props> = ({ open, items, loading, offline, syncing, onClose, onLoad, onLoadSample, onDelete, onSync }) => {
+const GalleryPanel: React.FC<Props> = ({ open, items, loading, offline, isPro, syncing, onClose, onLoad, onLoadSample, onDelete, onSync, onProblem }) => {
   const download = async (item: GalleryItem) => {
     try {
-      const res = await fetch(item.full);
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
+      // Saves are kept at full detail now; downloading them that way stays a Pro feature.
+      const picture = await pourPicture(item);
+      const url = URL.createObjectURL(isPro ? picture : await shrinkPicture(picture, SHARE_EDGE));
       const link = document.createElement('a');
       link.download = `${item.name.replace(/\s+/g, '-').toLowerCase()}.jpg`;
       link.href = url;
       link.click();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
     } catch {
       // last resort: open in new tab
-      window.open(item.full, '_blank');
+      if (item.full) window.open(item.full, '_blank');
+      else onProblem('Could not open that pour. Please try again.');
     }
   };
 

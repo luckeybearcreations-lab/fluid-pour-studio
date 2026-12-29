@@ -247,8 +247,8 @@ const GpuFluidCanvas = forwardRef<FluidCanvasHandle, GpuProps>((props, ref) => {
       const engine = engineRef.current;
       const box = containerRef.current;
       if (!engine || !box) return null;
-      // Gallery saves stay screen-sized (they live in the browser's small storage);
-      // project files keep the paint at its full detail.
+      // Saved pours and project files keep the paint at its full detail. Screen size is
+      // only for devices where saves have to go in the browser's small storage.
       const [fw, fh] = opts?.full ? paintSize(engine, box) : [box.clientWidth, box.clientHeight];
       const full = engine.exportCanvas(fw, fh, false);
       if (!full) return null;

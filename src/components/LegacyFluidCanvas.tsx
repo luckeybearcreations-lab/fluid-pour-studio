@@ -12,7 +12,7 @@ export interface FluidCanvasHandle {
   /** The painting as a large JPEG for printing (phone case orders), or null if it can't be made. */
   /** JPEG of the pour for print orders, about longEdge pixels on the long side (default 3000). */
   exportPrintBlob: (longEdge?: number) => Promise<Blob | null>;
-  /** Picture of the pour. `full` keeps it at print detail (project files); otherwise screen size (gallery). */
+  /** Picture of the pour. `full` keeps it at print detail; otherwise it is screen-sized. */
   getSnapshot: (opts?: { full?: boolean }) => { full: string; thumb: string } | null;
   loadSnapshot: (dataUrl: string) => void;
   /** True while nothing has been poured yet, so the canvas can change shape without stretching paint. */
