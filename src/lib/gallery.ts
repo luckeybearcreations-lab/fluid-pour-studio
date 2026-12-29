@@ -170,7 +170,8 @@ export async function fetchPours(): Promise<{ items: GalleryItem[]; offline: boo
 export async function savePour(name: string, snapshot: (full: boolean) => Snapshot | null | undefined): Promise<{ item: GalleryItem; offline: boolean; lowRoom: boolean }> {
   const big = await storeWorks();
   // A weak graphics chip may not manage the big picture; a smaller one still beats no save.
-  const snap = snapshot(big) ?? (big ? snapshot(false) : null);
+  const full = big || isCloudConfigured;
+  const snap = snapshot(full) ?? (full ? snapshot(false) : null);
   if (!snap) throw new Error('Could not make a picture of this pour. Please try again.');
   if (isCloudConfigured) {
     try { return { item: await uploadPour(name, snap), offline: false, lowRoom: false }; } catch { /* keep it on this device */ }
@@ -179,7 +180,7 @@ export async function savePour(name: string, snapshot: (full: boolean) => Snapsh
   const savedAt = newestSave = Math.max(now, newestSave + 1);
   const pour = { id: `local-${crypto.randomUUID()}`, name: cleanName(name), date: formatDate(new Date(now).toISOString()), thumb: snap.thumb };
   const saveSmall = () => {
-    const small = big ? snapshot(false) : snap;
+    const small = full ? snapshot(false) : snap;
     if (!small) throw new Error('Could not save your pour. Please try again.');
     const item: OldPour = { ...pour, full: small.full, local: true };
     if (!writeOld([item, ...readOld()])) throw new Error(NO_ROOM);

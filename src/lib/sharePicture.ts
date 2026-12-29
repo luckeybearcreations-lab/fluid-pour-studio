@@ -7,18 +7,22 @@ const CREDIT = 'Made with Fluid Pour Studio by Lucky Bear';
 
 /** The picture at no more than `edge` pixels on its long side. */
 export async function shrinkPicture(picture: Blob, edge: number): Promise<Blob> {
-  const bitmap = await createImageBitmap(picture);
-  const scale = edge / Math.max(bitmap.width, bitmap.height);
-  if (scale >= 1) { bitmap.close(); return picture; }
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Could not resize the picture');
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  return new Promise((resolve, reject) => canvas.toBlob(out => (out ? resolve(out) : reject(new Error('Could not resize the picture'))), 'image/jpeg', 0.9));
+  const url = URL.createObjectURL(picture);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const scale = edge / Math.max(img.naturalWidth, img.naturalHeight);
+    if (scale >= 1) return picture;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Could not resize the picture');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return await new Promise<Blob>((resolve, reject) => canvas.toBlob(out => (out ? resolve(out) : reject(new Error('Could not resize the picture'))), 'image/jpeg', 0.9));
+  } finally { URL.revokeObjectURL(url); }
 }
 
 export async function signPicture(picture: Blob): Promise<Blob> {
