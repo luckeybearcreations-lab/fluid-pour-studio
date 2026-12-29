@@ -16,9 +16,8 @@ const formatDate = (iso: string) => new Date(iso).toLocaleString(undefined, { mo
 const cleanName = (name: string) => name.replace(/[<>]/g, '').trim().slice(0, 80) || 'Untitled pour';
 
 // Pours saved before Dec 2026 were kept in localStorage. They are copied into the large
-// storage, and the old copy stays for a month so nothing is lost if the app is ever put back.
-const COPIED_KEY = 'lbfps_gallery_copied';
-const KEEP_OLD_COPY_MS = 30 * 24 * 60 * 60 * 1000;
+// storage. The old copy is never cleared: it is a backup, and it keeps those pours showing
+// if the app is ever put back to an older version.
 // Below this much free room, a save warns that the device is filling up.
 const LOW_ROOM_BYTES = 50 * 1024 * 1024;
 const NO_ROOM = 'Not saved: this device is out of room. Delete or download some pours, then try again.';
@@ -68,20 +67,16 @@ async function copyOldPours() {
   const have = new Set((await listPours()).map(p => p.id));
   const now = Date.now();
   const missing: { pour: Parameters<typeof addPours>[0][number]['pour']; picture: Blob }[] = [];
-  let unreadable = 0;
   old.forEach((item, index) => {
     if (have.has(item.id)) return;
     try {
       // The old list is newest first and has no exact dates, so its order is kept instead.
       missing.push({ pour: { id: item.id, name: item.name, date: item.date, thumb: item.thumb, savedAt: now - index }, picture: dataUrlToBlob(item.full) });
-    } catch { unreadable++; }
+    } catch { /* damaged save: it stays in the old copy */ }
   });
   try {
     await addPours(missing);
-    if (missing.length || !localStorage.getItem(COPIED_KEY)) localStorage.setItem(COPIED_KEY, String(now));
-    else if (!unreadable && now - Number(localStorage.getItem(COPIED_KEY)) > KEEP_OLD_COPY_MS) {
-      [STORAGE_KEY, LEGACY_STORAGE_KEY, COPIED_KEY].forEach(key => localStorage.removeItem(key));
-    }
+    if (missing.length) keepSafe();
   } catch { /* no room or storage blocked: the old copy stays, and listLocal still shows it */ }
 }
 
@@ -183,13 +178,20 @@ export async function savePour(name: string, snapshot: (full: boolean) => Snapsh
   const now = Date.now();
   const savedAt = newestSave = Math.max(now, newestSave + 1);
   const pour = { id: `local-${crypto.randomUUID()}`, name: cleanName(name), date: formatDate(new Date(now).toISOString()), thumb: snap.thumb };
-  if (!big) {
-    const item: OldPour = { ...pour, full: snap.full, local: true };
+  const saveSmall = () => {
+    const small = big ? snapshot(false) : snap;
+    if (!small) throw new Error('Could not save your pour. Please try again.');
+    const item: OldPour = { ...pour, full: small.full, local: true };
     if (!writeOld([item, ...readOld()])) throw new Error(NO_ROOM);
     return { item, offline: true, lowRoom: false };
-  }
+  };
+  if (!big) return saveSmall();
   try { await addPours([{ pour: { ...pour, savedAt }, picture: dataUrlToBlob(snap.full) }]); }
-  catch (error) { throw new Error((error as Error | null)?.name === 'QuotaExceededError' ? NO_ROOM : 'Could not save your pour. Please try again.'); }
+  catch (error) {
+    if ((error as Error | null)?.name === 'QuotaExceededError') throw new Error(NO_ROOM);
+    // The large storage opens but won't take it. The next visit copies this one over if it can.
+    return saveSmall();
+  }
   keepSafe();
   return { item: { ...pour, local: true }, offline: true, lowRoom: await roomIsLow() };
 }

@@ -309,13 +309,15 @@ const AppLayout: React.FC = () => {
     try {
       const name = `Pour #${gallery.length + 1}`;
       const { item, offline: savedOffline, lowRoom } = await savePour(name, full => canvasRef.current?.getSnapshot({ full }));
-      setGallery(prev => [item, ...prev]); setOffline(savedOffline);
+      setGallery(prev => [item, ...prev.filter(g => g.id !== item.id)]); setOffline(savedOffline);
+      // The list was still loading when this was saved, and may have been read just before it.
+      if (galleryLoading) refreshGallery();
       const left = FREE_SAVES - gallery.length - 1;
       if (lowRoom) showToast('Saved, but this device is almost out of room. Download or delete some pours soon.', 6000);
       else showToast(isPro ? 'Saved to your gallery' : left > 0 ? `Saved. ${left} free save${left > 1 ? 's' : ''} left.` : 'Saved. That was your last free save.', 3500);
     } catch (e) { showToast(e instanceof Error ? e.message : 'Could not save pour'); }
     finally { setSaving(false); }
-  }, [gallery.length, saving, isPro]);
+  }, [gallery.length, galleryLoading, refreshGallery, saving, isPro]);
 
   const handleLoad = async (item: GalleryItem) => {
     let picture: string;

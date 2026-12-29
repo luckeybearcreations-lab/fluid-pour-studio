@@ -179,24 +179,15 @@ assert.equal(legacyRc3.cupColors[0].amount, 44);
     // A pour saved while the old version was back in use is picked up too.
     saved.set(OLD_KEY, JSON.stringify([old(99), ...JSON.parse(saved.get(OLD_KEY))]));
     assert.equal((await (await openApp()).fetchPours()).items.length, 41);
-    // After a month the old copy goes, and every pour is still there.
-    saved.set('lbfps_gallery_copied', String(Date.now() - 31 * 24 * 60 * 60 * 1000));
-    assert.equal((await (await openApp()).fetchPours()).items.length, 41);
-    assert.equal(saved.has(OLD_KEY), false);
-    assert.equal((await (await openApp()).fetchPours()).items.length, 41);
-
     // The very first version's saves carry over as well.
     reset();
     saved.set('lbfps_gallery_v1', JSON.stringify([old(2), old(1)]));
     assert.equal((await (await openApp()).fetchPours()).items.length, 2);
 
-    // One damaged old save doesn't hold back the others, and the old copy is never dropped then.
+    // One damaged old save doesn't hold back the others, and it isn't thrown away.
     reset();
     saved.set(OLD_KEY, JSON.stringify([old(3), { ...old(2), full: 'damaged' }, old(1)]));
-    saved.set('lbfps_gallery_copied', '1');
-    await (await openApp()).fetchPours();
-    saved.set('lbfps_gallery_copied', '1');
-    await (await openApp()).fetchPours();
+    assert.equal((await (await openApp()).fetchPours()).items.length, 3);
     assert.equal(JSON.parse(saved.get(OLD_KEY)).length, 3);
 
     // A device without the large storage: saves still work, and a full device says so instead of dropping pours.
@@ -217,13 +208,25 @@ assert.equal(legacyRc3.cupColors[0].amount, 44);
     await gallery.savePour('Kept', shot('kept'));
     const { IDBObjectStore } = await import('fake-indexeddb');
     const realPut = IDBObjectStore.prototype.put;
-    IDBObjectStore.prototype.put = function (value) {
-      if (value.bytes) throw new DOMException('full', 'QuotaExceededError');
-      return realPut.call(this, value);
+    const failPicturesWith = name => {
+      IDBObjectStore.prototype.put = function (value) {
+        if (value.bytes) throw new DOMException('no', name);
+        return realPut.call(this, value);
+      };
     };
-    try { await assert.rejects(gallery.savePour('Too big', shot('x')), /out of room/); }
-    finally { IDBObjectStore.prototype.put = realPut; }
-    assert.deepEqual((await gallery.fetchPours()).items.map(i => i.name), ['Kept']);
+    try {
+      failPicturesWith('QuotaExceededError');
+      await assert.rejects(gallery.savePour('Too big', shot('x')), /out of room/);
+      assert.deepEqual((await gallery.fetchPours()).items.map(i => i.name), ['Kept']);
+      // Storage that opens but won't take a picture: the pour is still saved, and moves over once it works again.
+      failPicturesWith('UnknownError');
+      await gallery.savePour('Fallback', shot('fallback'));
+      assert.deepEqual((await gallery.fetchPours()).items.map(i => i.name).sort(), ['Fallback', 'Kept']);
+    } finally { IDBObjectStore.prototype.put = realPut; }
+    gallery = await openApp();
+    ({ items } = await gallery.fetchPours());
+    assert.deepEqual(items.map(i => i.name).sort(), ['Fallback', 'Kept']);
+    assert.equal(await textOf(gallery, items.find(i => i.name === 'Fallback')), 'fallback screen size');
 
     // Storage that won't open must not look like an empty gallery.
     globalThis.indexedDB = { open: () => { throw new Error('blocked'); } };
