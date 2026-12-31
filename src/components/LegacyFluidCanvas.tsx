@@ -4,6 +4,7 @@ import {
   ONE_SHOT_POUR_MODES, Sim, PhysicsParams, PourMode, Tool, CanvasSurface,
 } from '@/lib/fluidEngine';
 import { PaintColor } from '@/lib/palette';
+import { fitPicture } from '@/lib/pictureFit';
 
 export interface FluidCanvasHandle {
   clear: () => void;
@@ -90,7 +91,8 @@ const LegacyFluidCanvas = forwardRef<FluidCanvasHandle, FluidCanvasProps>((props
     return out;
   }, []);
 
-  const restoreDataUrl = useCallback((url: string) => {
+  /** `keepShape` is for a loaded picture; undo steps fill the canvas they came from. */
+  const restoreDataUrl = useCallback((url: string, keepShape = false) => {
     const base = baseRef.current;
     const sim = simRef.current;
     if (!base || !sim) return;
@@ -99,7 +101,10 @@ const LegacyFluidCanvas = forwardRef<FluidCanvasHandle, FluidCanvasProps>((props
     img.onload = () => {
       const ctx = base.getContext('2d')!;
       ctx.clearRect(0, 0, base.width, base.height);
-      ctx.drawImage(img, 0, 0, base.width, base.height);
+      const [fitX, fitY] = keepShape ? fitPicture(img.naturalWidth, img.naturalHeight, base.width, base.height) : [1, 1];
+      const w = base.width / fitX;
+      const h = base.height / fitY;
+      ctx.drawImage(img, (base.width - w) / 2, (base.height - h) / 2, w, h);
       sim.particles = [];
       sim.cells = [];
       sim.turbEnergy = 0;
@@ -161,7 +166,7 @@ const LegacyFluidCanvas = forwardRef<FluidCanvasHandle, FluidCanvasProps>((props
     },
     loadSnapshot: (url: string) => {
       pushHistory();
-      restoreDataUrl(url);
+      restoreDataUrl(url, true);
     },
     // The classic engine keeps no timed history, so rewind steps back one action, like undo.
     rewind: () => {

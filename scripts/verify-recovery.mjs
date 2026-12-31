@@ -116,6 +116,33 @@ assert.equal(legacyRc3.cupColors[0].amount, 44);
 }
 
 {
+  // A saved pour opened on a canvas of another shape keeps its own shape.
+  const { fitPicture } = await importBundle('src/lib/pictureFit.ts');
+  const shapes = [[1080, 1550], [2048, 1304], [1080, 1080], [260, 900]];
+  for (const [iw, ih] of shapes) for (const [cw, ch] of [[466, 668], [1040, 662], [500, 500], [1080, 1550], [390, 560]]) {
+    const [fx, fy] = fitPicture(iw, ih, cw, ch);
+    // On the canvas the picture is cw / fx wide and ch / fy tall.
+    assert.ok(Math.abs((cw / fx) / (ch / fy) - iw / ih) < 1e-9, 'a loaded pour must not stretch');
+    const trimmed = Math.max(1 / fx, 1 / fy) - 1;
+    assert.ok(trimmed <= 0.1 + 1e-9, 'no more than a thin edge may be trimmed');
+    assert.ok(Math.min(fx, fy) === 1 || Math.max(fx, fy) === 1, 'the picture reaches the canvas edge at least one way');
+  }
+  assert.deepEqual(fitPicture(1080, 1550, 540, 775), [1, 1], 'the same shape fills the canvas exactly');
+  assert.ok(Math.max(...fitPicture(1080, 1550, 500, 670)) <= 1, 'nearly the same shape leaves no bare strips');
+  assert.deepEqual(fitPicture(0, 0, 500, 500), [1, 1], 'a picture without a size must not break the canvas');
+
+  // Names of saved pours never repeat, also after a delete.
+  const { nextPourName } = await importBundle('src/lib/gallery.ts');
+  const named = (...names) => names.map(name => ({ name }));
+  assert.equal(nextPourName([]), 'Pour #1');
+  assert.equal(nextPourName(named('Pour #3', 'Pour #2', 'Pour #1')), 'Pour #4');
+  assert.equal(nextPourName(named('Pour #3', 'Pour #1')), 'Pour #4', 'a delete in the middle must not lead to two of the same name');
+  assert.equal(nextPourName(named('Pour #2', 'Pour #2', 'Pour #1')), 'Pour #3', 'lists that already hold a repeat move on');
+  assert.equal(nextPourName(named('Untitled pour', 'Pour 13', 'Pour #x')), 'Pour #1');
+  console.log('Loaded pours keep their shape, and names do not repeat.');
+}
+
+{
   // Saved pours (src/lib/gallery.ts): none may ever be dropped, and old saves must carry over.
   const { IDBFactory } = await import('fake-indexeddb');
   const saved = new Map();

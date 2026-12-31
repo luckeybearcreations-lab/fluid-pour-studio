@@ -13,7 +13,7 @@ import { PrintModal, type PrintProduct } from '@/components/PrintModal';
 import { useProSession, MANAGE_SUBSCRIPTION_URL, HOME_HOST, homeAddress } from '@/lib/useProSession';
 import { CanvasSurface, PhysicsParams, PourMode, Tool } from '@/lib/fluidEngine';
 import { PaintColor, DEFAULT_COLOR, PALETTE, lighten } from '@/lib/palette';
-import { GalleryItem, blobToDataUrl, fetchPours, pourPicture, savePour, deletePour, syncLocalPours } from '@/lib/gallery';
+import { GalleryItem, blobToDataUrl, fetchPours, nextPourName, pourPicture, savePour, deletePour, syncLocalPours } from '@/lib/gallery';
 import { HAS_POURS_KEY } from '@/lib/pourStore';
 import { SamplePour, samplePicture } from '@/lib/samples';
 import { looksBlank } from '@/lib/blankCheck';
@@ -307,7 +307,8 @@ const AppLayout: React.FC = () => {
     if (!canvasRef.current) return;
     setSaving(true);
     try {
-      const name = `Pour #${gallery.length + 1}`;
+      // The list on screen is empty while it loads, so read it before picking a number.
+      const name = nextPourName(galleryLoading ? (await fetchPours()).items : gallery);
       const { item, offline: savedOffline, lowRoom } = await savePour(name, full => canvasRef.current?.getSnapshot({ full }));
       setGallery(prev => [item, ...prev.filter(g => g.id !== item.id)]); setOffline(savedOffline);
       // The list was still loading when this was saved, and may have been read just before it.
@@ -317,7 +318,7 @@ const AppLayout: React.FC = () => {
       else showToast(isPro ? 'Saved to your gallery' : left > 0 ? `Saved. ${left} free save${left > 1 ? 's' : ''} left.` : 'Saved. That was your last free save.', 3500);
     } catch (e) { showToast(e instanceof Error ? e.message : 'Could not save pour'); }
     finally { setSaving(false); }
-  }, [gallery.length, galleryLoading, refreshGallery, saving, isPro]);
+  }, [gallery, galleryLoading, refreshGallery, saving, isPro]);
 
   const handleLoad = async (item: GalleryItem) => {
     let picture: string;
