@@ -18,9 +18,9 @@ export function coverCrop(imageW: number, imageH: number, targetW: number, targe
 }
 
 /**
- * A sample cut to the shape of the canvas on screen. The canvas stretches a loaded
- * picture to fit, which is right for a saved pour (same shape) but would squash a
- * sample. On a wide canvas the picture is turned on its side, so more of it shows.
+ * A sample cut to the shape of the canvas on screen, so it fills it. (A saved pour is
+ * shown whole instead, see fitPicture.) On a wide canvas the picture is turned on its
+ * side, so more of it shows.
  */
 export async function samplePicture(sample: SamplePour, canvasW: number, canvasH: number): Promise<string> {
   const img = new Image();

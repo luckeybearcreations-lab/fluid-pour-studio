@@ -8,6 +8,7 @@
 // distances are in canvas heights.
 
 import * as S from './shaders';
+import { fitPicture } from '../pictureFit';
 
 export type Vec3 = [number, number, number];
 
@@ -776,8 +777,8 @@ export class GpuFluidEngine {
     this.cellCount += Math.max(1, Math.round((area / (cellSize * cellSize)) * density * 0.3));
   }
 
-  /** Lay a picture down as dry, fully covering paint (used for saved pours). */
-  loadImage(img: TexImageSource) {
+  /** Lay a picture down as dry, fully covering paint, in its own shape (used for saved pours). */
+  loadImage(img: HTMLImageElement) {
     this.epoch++;
     this.paintCount = 0;
     this.forceCount = 0;
@@ -793,11 +794,14 @@ export class GpuFluidEngine {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const src = { tex, fbo: null as unknown as WebGLFramebuffer, w: 1, h: 1 };
+    const [fitX, fitY] = fitPicture(img.naturalWidth, img.naturalHeight, this.aspect, 1);
     this.pass('image', this.dye.read, u => {
+      gl.uniform2f(u.uFit, fitX, fitY);
       gl.uniform1i(u.uSource, this.bind(0, src));
       gl.uniform1i(u.uProps, 0);
     });
     this.pass('image', this.props.read, u => {
+      gl.uniform2f(u.uFit, fitX, fitY);
       gl.uniform1i(u.uSource, this.bind(0, src));
       gl.uniform1i(u.uProps, 1);
     });

@@ -178,12 +178,19 @@ void main () {
 export const imageShader = header + `
 uniform sampler2D uSource;
 uniform int uProps;
+uniform vec2 uFit;
 void main () {
+  vec2 p = (vUv - 0.5) * uFit + 0.5;
+  // Past the edge of the picture the canvas stays bare.
+  if (p.x < 0.0 || p.y < 0.0 || p.x > 1.0 || p.y > 1.0) {
+    fragColor = vec4(0.0);
+    return;
+  }
   if (uProps == 1) {
     fragColor = vec4(0.0, 0.0, 0.0, 0.33);
     return;
   }
-  vec3 c = pow(texture(uSource, vUv).rgb, vec3(2.2));
+  vec3 c = pow(texture(uSource, p).rgb, vec3(2.2));
   fragColor = vec4(c, 1.0);
 }`;
 

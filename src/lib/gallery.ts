@@ -163,6 +163,12 @@ export async function fetchPours(): Promise<{ items: GalleryItem[]; offline: boo
   } catch { return { items: local, offline: true, failed }; }
 }
 
+/** The name for the next saved pour: one past the highest number in use, so a delete never leads to two alike. */
+export function nextPourName(items: Pick<GalleryItem, 'name'>[]): string {
+  const highest = items.reduce((top, { name }) => Math.max(top, Number(/^Pour #(\d{1,9})$/.exec(name)?.[1] ?? 0)), 0);
+  return `Pour #${highest + 1}`;
+}
+
 /**
  * Saves a pour. `snapshot(true)` gives the picture at full detail, which the large storage has
  * room for; on a device without that storage the screen-sized picture is kept instead.
