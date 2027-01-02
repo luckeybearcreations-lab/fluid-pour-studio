@@ -15,7 +15,7 @@
 
 import React from 'react';
 import { MANAGE_SUBSCRIPTION_URL } from '@/lib/useProSession';
-import { X, Sparkles, Lock } from 'lucide-react';
+import { X, Check } from 'lucide-react';
 
 // ---------------------------------------------------------------------------
 // Stripe buy link. Its "After payment" setting must redirect to
@@ -23,7 +23,7 @@ import { X, Sparkles, Lock } from 'lucide-react';
 // ---------------------------------------------------------------------------
 const STRIPE_LINK =
   'https://buy.stripe.com/9B6aEY8QIdrP0iL4P21sQ0c';
-const PRO_MONTHLY_PRICE = '$4.99 / month';
+const PRO_MONTHLY_PRICE = '$4.99 a month';
 // ---------------------------------------------------------------------------
 // Modal component
 // ---------------------------------------------------------------------------
@@ -45,7 +45,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({ open, feature, onClo
 
   const featureLabel =
     feature === 'save'
-      ? 'save more pours to your gallery'
+      ? 'save more pours'
       : 'export your artwork as a print-ready PNG';
 
   const handleUpgrade = async () => {
@@ -65,34 +65,31 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({ open, feature, onClo
 
   return (
     <div className="paywall-overlay" role="dialog" aria-modal="true" aria-label="Upgrade to Pro">
-      <div className="paywall-card">
+      <div className="paywall-card pro-card">
         <button className="paywall-close" onClick={onClose} aria-label="Close">
           <X size={18} />
         </button>
 
-        <div className="paywall-icon">
-          <Lock size={28} />
-        </div>
-
+        <img className="pro-art" src="/samples/pour-13.jpg" alt="" />
         <h2 className="paywall-title">Go Pro to {featureLabel}</h2>
 
         <p className="paywall-desc">
-          Pouring is free, always. Pro adds gallery saves and
-          high-res PNG exports{play ? ', with one payment and no subscription' : ''}.
+          Pouring stays free. Pro adds unlimited saves and
+          print-ready files{play ? ', with one payment and no subscription' : ''}.
         </p>
 
         <ul className="paywall-perks">
-          <li><Sparkles size={14} /> Unlimited saved pours in your gallery</li>
-          <li><Sparkles size={14} /> Keep the artwork inside your project files</li>
-          <li><Sparkles size={14} /> 1×, 2×, and 4× print-ready PNG export</li>
-          <li><Sparkles size={14} /> {play ? 'Pay once. Yours on every phone with your Google account' : 'Cancel any time'}</li>
+          <li><Check size={16} /> Unlimited saved pours</li>
+          <li><Check size={16} /> Keep the artwork inside your project files</li>
+          <li><Check size={16} /> 1×, 2×, and 4× print-ready PNG export</li>
+          <li><Check size={16} /> {play ? 'Pay once. Yours on every phone with your Google account' : 'Cancel any time'}</li>
         </ul>
 
         {note && <p className="paywall-note">{note}</p>}
-        {movedTo && !play && <p className="paywall-note">Fluid Studio has moved. Pro is bought and kept at the new address, so start there.</p>}
+        {movedTo && !play && <p className="paywall-note">Fluid Pour Studio has moved. Pro is bought and kept at the new address, so start there.</p>}
 
         <button className="paywall-cta" onClick={handleUpgrade} disabled={busy}>
-          {play ? `Unlock Pro — ${play.price ?? 'one-time purchase'}` : movedTo ? 'Continue at the new address' : `Start Pro — ${PRO_MONTHLY_PRICE}`}
+          {play ? `Unlock Pro, ${play.price ?? 'one-time purchase'}` : movedTo ? 'Continue at the new address' : `Start Pro, ${PRO_MONTHLY_PRICE}`}
         </button>
 
         {play ? (

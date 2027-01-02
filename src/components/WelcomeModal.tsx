@@ -1,18 +1,18 @@
 /**
- * WelcomeModal: a short hello, how to pour, and a friendly ask for a review.
+ * WelcomeModal: what the app is, how to pour, and a friendly ask for a review.
  *
  * Shown once on first launch (AppLayout, WELCOME_SCREEN_KEY) and again from
- * More → Welcome & tips. The review button opens the app's Google Play page:
- * inside the Play app through the Play Store itself, in an Android browser
- * through the Play web page. Elsewhere (iPhone, desktop) there is no Play page
- * to review on, so the review ask is left out.
+ * Tips. The review button opens the app's Google Play page: inside the Play app
+ * through the Play Store itself, in an Android browser through the Play web
+ * page. Elsewhere (iPhone, desktop) there is no Play page to review on, so the
+ * review ask is left out. The Play app never mentions website orders.
  */
 
 import React from 'react';
-import { X, Palette, Droplets, Move, Save, Star } from 'lucide-react';
+import { X, Star } from 'lucide-react';
 
 const PLAY_PACKAGE = 'com.luckybearcreations.fluidstudio';
-const PLAY_WEB_URL = `https://play.google.com/store/apps/details?id=${PLAY_PACKAGE}`;
+export const PLAY_WEB_URL = `https://play.google.com/store/apps/details?id=${PLAY_PACKAGE}`;
 // Opens the Play Store app directly; Chrome hands market:// links to Android.
 const PLAY_STORE_URL = `market://details?id=${PLAY_PACKAGE}`;
 
@@ -34,17 +34,14 @@ interface WelcomeModalProps {
   open: boolean;
   /** True inside the Android app from Google Play. */
   playApp: boolean;
+  /** True on phones and tablets, where paints sit behind the Mix button. */
+  narrow: boolean;
+  /** What a pour can be ordered on, like "a phone case for $37". Null hides the line. */
+  orders: string | null;
   onClose: () => void;
 }
 
-const STEPS: { icon: React.ReactNode; title: string; text: string }[] = [
-  { icon: <Palette size={16} />, title: 'Fill your cup', text: 'Tap Mix and pick up to five colors.' },
-  { icon: <Droplets size={16} />, title: 'Pour', text: 'Hold and drag on the canvas. Try Flip Cup, Swipe, Tree Ring and more.' },
-  { icon: <Move size={16} />, title: 'Tilt and spin', text: 'Use Tilt or the turntable to stretch the paint and open up cells.' },
-  { icon: <Save size={16} />, title: 'Keep it', text: 'Tap Share to send a picture, or Clip for a short video.' },
-];
-
-export const WelcomeModal: React.FC<WelcomeModalProps> = ({ open, playApp, onClose }) => {
+export const WelcomeModal: React.FC<WelcomeModalProps> = ({ open, playApp, narrow, orders, onClose }) => {
   if (!open) return null;
   const review = canReviewOnPlay(playApp);
 
@@ -55,40 +52,31 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ open, playApp, onClo
           <X size={18} />
         </button>
 
-        <img className="welcome-mark" src="/lucky-bear-mark.webp" alt="" aria-hidden="true" width={56} height={56} />
+        <div className="welcome-art"><img src="/samples/pour-8.jpg" alt="A finished pour: purple and blue paint with teal and orange cells" /></div>
 
-        <h2 id="welcome-title" className="paywall-title">Welcome to Fluid Pour Studio</h2>
+        <div className="welcome-body">
+          <h2 id="welcome-title" className="paywall-title">Pour paint. Skip the mess.</h2>
+          <p className="paywall-desc">Fluid Pour Studio moves like real acrylic. Pouring is free, with no account and no ads.</p>
 
-        <p className="paywall-desc">
-          Thanks for giving it a try! Pour, tilt and spin real-feeling acrylic paint right on
-          your phone, with no mess and no wasted paint. Pouring is always free.
-        </p>
+          <ol className="welcome-steps">
+            <li><b>Fill your cup.</b> {narrow ? 'Tap Mix and pick' : 'On the left, pick'} up to five colors.</li>
+            <li><b>Pour.</b> Hold and drag on the canvas.</li>
+            <li><b>Tilt or spin.</b> Stretch the paint until cells open up.</li>
+          </ol>
 
-        <ol className="welcome-steps">
-          {STEPS.map(step => (
-            <li key={step.title}>
-              <span className="welcome-step-icon">{step.icon}</span>
-              <span><b>{step.title}.</b> {step.text}</span>
-            </li>
-          ))}
-        </ol>
+          <button className="paywall-cta" onClick={onClose}>Start pouring</button>
 
-        {review && (
-          <div className="welcome-review">
-            <p>
-              I'm a small business and this app is brand new, so your feedback means a lot. If you're
-              enjoying it, please leave a quick review on Google Play and tell me what you'd like to
-              see next. I read every one and use them to make the app better. Thank you!
-            </p>
-            <button type="button" className="welcome-review-button" onClick={() => openPlayReview(playApp)}>
-              <Star size={16} /> Leave a review
-            </button>
-          </div>
-        )}
+          {orders && !playApp && <p className="welcome-orders">Like how it turned out? Put it on {orders}.</p>}
 
-        <button className="paywall-cta" onClick={onClose}>Start pouring</button>
-
-        <p className="welcome-sign">Lucky Bear Creations</p>
+          {review && (
+            <div className="welcome-review">
+              <p>I'm a small business and this app is brand new. If you're enjoying it, a quick review on Google Play helps a lot. I read every one.</p>
+              <button type="button" className="welcome-review-button" onClick={() => openPlayReview(playApp)}>
+                <Star size={16} /> Leave a review
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

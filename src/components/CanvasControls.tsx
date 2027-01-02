@@ -25,7 +25,7 @@ const SURFACES: { id: CanvasSurface; label: string; color: string }[] = [
 
 const CanvasControls: React.FC<Props> = (props) => (
   <section className="control-section project-controls">
-    <div className="section-heading"><span>04</span><h2>Project &amp; Canvas</h2></div>
+    <div className="section-heading"><span>04</span><h2>Painting and canvas</h2></div>
     <label className="project-field"><span>Painting title</span><input value={props.projectName} maxLength={80} onChange={event => props.onProjectNameChange(event.target.value)} /></label>
     <label className="project-field"><span>Artist</span><input value={props.artistName} maxLength={80} onChange={event => props.onArtistNameChange(event.target.value)} /></label>
     <label className="project-field"><span>Notes</span><textarea value={props.notes} maxLength={500} onChange={event => props.onNotesChange(event.target.value)} /></label>

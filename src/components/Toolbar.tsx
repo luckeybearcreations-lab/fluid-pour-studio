@@ -4,7 +4,7 @@ import { Tool, PourMode } from '@/lib/fluidEngine';
 
 interface Props { tool: Tool; onToolChange: (t: Tool) => void; pourMode: PourMode; onPourModeChange: (m: PourMode) => void; }
 const TOOLS: { id: Tool; label: string; icon: React.ReactNode; hint: string }[] = [
-  { id: 'pour', label: 'Pour', icon: <Droplets />, hint: 'Hold and move to lay down paint' },
+  { id: 'pour', label: 'Pour', icon: <Droplets />, hint: 'Hold and drag to lay down paint' },
   { id: 'tilt', label: 'Tilt', icon: <Move />, hint: 'Drag to tip the canvas' },
   { id: 'cell', label: 'Cell', icon: <CircleDot />, hint: 'Tap to bloom a new cell' },
   { id: 'scraper', label: 'Scrape', icon: <Slice />, hint: 'Push paint across the surface' },
@@ -31,7 +31,7 @@ const Toolbar: React.FC<Props> = ({ tool, onToolChange, pourMode, onPourModeChan
     <div className="section-heading"><span>01</span><h2>Technique</h2></div>
     <div className="tool-grid">{TOOLS.map(t => <button key={t.id} onClick={() => onToolChange(t.id)} title={t.hint} aria-pressed={tool === t.id} className={tool === t.id ? 'active' : ''}>{t.icon}<span>{t.label}</span></button>)}</div>
     <p className="control-hint">{active?.hint}</p>
-    {tool === 'pour' && <div className="mode-block"><label>Pour character</label><div className="segmented-control">{MODES.map(m => <button key={m.id} onClick={() => onPourModeChange(m.id)} aria-pressed={pourMode === m.id} className={pourMode === m.id ? 'active' : ''}>{m.icon}{m.label}</button>)}</div></div>}
+    {tool === 'pour' && <div className="mode-block"><label>Pour style</label><div className="segmented-control">{MODES.map(m => <button key={m.id} onClick={() => onPourModeChange(m.id)} aria-pressed={pourMode === m.id} className={pourMode === m.id ? 'active' : ''}>{m.icon}{m.label}</button>)}</div></div>}
   </section>;
 };
 export default Toolbar;

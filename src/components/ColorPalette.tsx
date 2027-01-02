@@ -14,7 +14,7 @@ interface Props {
 
 const ColorPalette: React.FC<Props> = ({ selected, cup, onSelect, onToggleCup, onResetCup, onUpdateSelected }) => (
   <section className="control-section">
-    <div className="section-heading"><span>02</span><h2>Layered Pour Cup</h2><strong>{cup.length}/5 colors</strong></div>
+    <div className="section-heading"><span>02</span><h2>Your cup</h2><strong>{cup.length} of 5 colors</strong></div>
     <div className="pour-cup-builder">
       <div className="pour-cup" aria-label={`${cup.length} paint layers in the pour cup`}>
         <div className="cup-rim" />
@@ -36,7 +36,7 @@ const ColorPalette: React.FC<Props> = ({ selected, cup, onSelect, onToggleCup, o
       <label><span>Layer amount <b>{selected.amount ?? 20}</b></span><input aria-label="Selected paint layer amount" type="range" min={5} max={80} value={selected.amount ?? 20} onChange={event => onUpdateSelected({ amount: Number(event.target.value) })} /></label>
       <label><span>Silicone <b>{Math.round((selected.silicone ?? 0) * 100)}%</b></span><input aria-label="Selected paint silicone amount" type="range" min={0} max={100} value={Math.round((selected.silicone ?? 0) * 100)} onChange={event => onUpdateSelected({ silicone: Number(event.target.value) / 100 })} /></label>
     </div>
-    <p className="control-hint"><Sparkle /> Build layers with different amounts and materials. Wet edges mix without erasing the marbling.</p>
+    <p className="control-hint"><Sparkle /> Change each layer's amount and material. Wet edges mix and keep their marbling.</p>
   </section>
 );
 

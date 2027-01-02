@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | Lucky Bear Fluid Studio",
+  title: "Privacy Policy | Fluid Pour Studio",
   description: "How Fluid Pour Studio handles your pours, phone case, print and canvas orders, and Pro payments. No accounts, no ads, no tracking.",
   alternates: { canonical: "/privacy" },
-  openGraph: { url: "https://fluidpour.shopluckybears.com/privacy", title: "Privacy Policy | Lucky Bear Fluid Studio" },
+  openGraph: { url: "https://fluidpour.shopluckybears.com/privacy", title: "Privacy Policy | Fluid Pour Studio" },
 };
 
 export default function PrivacyPage() {
@@ -13,7 +13,7 @@ export default function PrivacyPage() {
       <article>
         <a href="/">← Back to the studio</a>
         <h1>Privacy Policy</h1>
-        <p className="legal-meta">Lucky Bear Fluid Studio · Lucky Bear Creations LLC, Minot, North Dakota · Last updated December 16, 2026</p>
+        <p className="legal-meta">Fluid Pour Studio · Lucky Bear Creations LLC, Minot, North Dakota · Last updated December 16, 2026</p>
 
         <h2>The short version</h2>
         <p>Fluid Studio has no accounts, no ads and no tracking or analytics. Your artwork stays on your device unless you choose to download or share it, or you order a phone case, art print or canvas with it.</p>
