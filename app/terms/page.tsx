@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Terms of Use | Lucky Bear Fluid Studio",
+  title: "Terms of Use | Fluid Pour Studio",
   description: "Terms for using Fluid Pour Studio, Fluid Studio Pro, and ordering phone cases, art prints and canvases made from your pours.",
   alternates: { canonical: "/terms" },
-  openGraph: { url: "https://fluidpour.shopluckybears.com/terms", title: "Terms of Use | Lucky Bear Fluid Studio" },
+  openGraph: { url: "https://fluidpour.shopluckybears.com/terms", title: "Terms of Use | Fluid Pour Studio" },
 };
 
 export default function TermsPage() {
@@ -13,7 +13,7 @@ export default function TermsPage() {
       <article>
         <a href="/">← Back to the studio</a>
         <h1>Terms of Use</h1>
-        <p className="legal-meta">Lucky Bear Fluid Studio · Lucky Bear Creations LLC, Minot, North Dakota · Last updated December 16, 2026</p>
+        <p className="legal-meta">Fluid Pour Studio · Lucky Bear Creations LLC, Minot, North Dakota · Last updated December 16, 2026</p>
 
         <h2>Using the app</h2>
         <p>Fluid Studio is a digital paint-pouring studio. Pouring, tilting, spinning, undo and redo are free, along with up to 3 saved pours and shareable clips. By using the app you agree to these terms.</p>

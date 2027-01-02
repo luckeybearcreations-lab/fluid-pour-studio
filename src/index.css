@@ -401,3 +401,175 @@ body { -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
 .canvas-quick button.share-quick:hover { color: #17150f; background: #efc887; }
 @media (max-width: 700px) { .canvas-quick { right: 10px; } }
 @media (min-width: 701px) { .share-menu { display: none !important; } }
+
+/* =====================================================================
+   Look pass, Jan 1, 2027. Lucky Bear Creations LLC
+   Charcoal and gold stay. One gold button per view, nothing under 12px,
+   real pours in the pictures. Look only: no paint, save, Pro or Stripe code.
+   ===================================================================== */
+:root { --fp-ink:#f4f0e7; --fp-body:#cfd3cb; --fp-muted:#a9b0a7; --fp-dim:#98a097; --fp-field:#101411; --fp-edge:#737b72; --fp-r:10px; }
+body { font-size:16px; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline:2px solid #f0c77f; outline-offset:2px; }
+
+/* Top bar: the app's own name, quiet tools, one way to order, one Save. */
+.brand-lockup h1 { font-size:18px; line-height:1.15; color:var(--fp-ink); }
+.brand-lockup p { margin-top:3px; font-size:12px !important; font-weight:500 !important; letter-spacing:0; color:var(--fp-dim); }
+.brand-mark { width:42px; height:42px; }
+.header-actions .action-button { height:40px; font-size:14px; }
+.header-actions .action-button.secondary { background:transparent; border-color:transparent; color:var(--fp-body); }
+.header-actions .action-button.secondary:hover, .file-toggle[aria-expanded="true"] { background:var(--fp-raise) !important; color:#fff; }
+.action-button.danger, .header-actions .action-button.secondary.danger { border-color:#a8483f; background:#a8483f; color:#fff; }
+.action-button.order { border:1px solid #8b744b; background:transparent; color:#f0c77f; }
+.action-button.order:hover { border-color:#f0c77f; background:rgba(227,183,111,.1); }
+.action-button.primary { box-shadow:none; }
+.action-button b { min-width:20px; height:20px; font-size:12px; }
+.file-menu { position:relative; }
+.file-caret { width:14px !important; height:14px !important; opacity:.8; }
+.file-list { display:none; position:absolute; z-index:60; top:46px; right:0; width:216px; padding:6px; flex-direction:column; gap:2px; border:1px solid var(--fp-line-2); border-radius:12px; background:#1b201d; box-shadow:0 18px 50px rgba(0,0,0,.5); }
+.file-menu.open .file-list { display:flex; }
+.file-list .action-button { width:100%; justify-content:flex-start; gap:10px; }
+.file-list .action-button .action-label { display:inline !important; }
+.file-backdrop { position:fixed; inset:0; z-index:50; }
+.studio-header { z-index:36; }
+@media (min-width:701px) and (max-width:1100px) { .action-button.order { width:40px; padding:0; justify-content:center; } .file-caret { display:none; } }
+@media (max-width:700px) {
+  .file-menu, .file-list { display:contents; }
+  .file-toggle, .file-backdrop, .header-actions>.action-button.order { display:none !important; }
+  .brand-mark { width:36px; height:36px; }
+  .header-actions .header-more .action-button { height:46px; font-size:15px; }
+  .header-actions .more-toggle, .header-actions>.action-button.secondary { background:var(--fp-raise); }
+}
+
+/* Controls: larger words, calmer boxes. */
+.control-section { padding:24px 20px; }
+.section-heading h2, .movement-label { color:var(--fp-ink); }
+.section-heading h2 { font-size:16px; font-weight:700; }
+.section-heading strong, .control-hint, .movement-label { font-size:13px; }
+.control-hint { color:var(--fp-dim); line-height:1.5; align-items:flex-start; }
+.control-hint svg { flex:none; margin-top:4px; }
+.tool-grid { gap:8px; }
+.tool-grid button { height:64px; gap:7px; border-color:transparent; color:var(--fp-body); }
+.tool-grid button.active { box-shadow:none; }
+.tool-grid svg { width:18px; height:18px; }
+.tool-grid span, .segmented-control button, .mode-block label, .cup-summary>button, .spin-buttons button, .spin-presets button, .surface-options button, .export-options button, .transparent-toggle, .movement-label button, .hold-tilt, .project-field span, .canvas-option-label, .paint-property-title span, .paint-properties label>span, .paint-property-title strong { font-size:13px !important; }
+.segmented-control { background:transparent; border:0; padding:0; gap:6px; }
+.segmented-control button { justify-content:flex-start; gap:8px; padding:9px 10px; border:1px solid var(--fp-line); color:var(--fp-body); }
+.segmented-control button.active { border-color:rgba(227,183,111,.55); background:#2c2719; color:#f0c77f; box-shadow:none; }
+.segmented-control svg { width:15px; height:15px; flex:none; }
+.cup-summary>button { color:var(--fp-body); }
+.cup-summary small, .spin-readout small, .spin-scale { font-size:12px !important; color:var(--fp-dim); }
+.cup-summary .cup-reset, .movement-label button { color:var(--fp-muted); }
+.paint-wells { gap:11px 9px; }
+.spin-presets button, .spin-buttons button { color:var(--fp-muted); }
+.spin-console, .paint-properties, .recipe-composer { background:transparent; border-color:var(--fp-line-2); }
+.project-field input, .project-field textarea, .paint-properties select, .recipe-composer input, .recipe-composer textarea { font-size:14px; border-color:var(--fp-edge); background:var(--fp-field); color:var(--fp-ink); }
+.physics-section .text-\[9px\], .physics-section .text-\[10px\], .physics-section .text-\[11px\] { font-size:12px; color:var(--fp-dim); }
+
+/* Canvas: a plain mat so the paint is the brightest thing on the page. */
+.canvas-stage { background:#121614; padding:14px 22px 12px; }
+.stage-meta, .stage-footer { font-size:13px; font-weight:500; letter-spacing:0; color:var(--fp-dim); }
+.canvas-frame { padding:0; border:0; border-radius:8px; box-shadow:0 24px 60px -24px rgba(0,0,0,.8); overflow:hidden; }
+.canvas-surface { border-radius:8px; }
+.stage-legal { font-size:13px !important; text-transform:none; letter-spacing:0; }
+.stage-legal, .stage-footer { padding-top:4px; }
+.offline { color:var(--fp-dim); }
+.canvas-quick button { font-size:14px; border-color:transparent; background:rgba(20,24,22,.92); box-shadow:0 6px 16px rgba(0,0,0,.25); backdrop-filter:none; }
+.canvas-quick button.case-quick { color:#f0c77f; }
+.canvas-quick button.share-quick, .canvas-quick button.share-quick:hover { border-color:transparent; background:#f4f0e7; color:#17150f; }
+.spin-dock { border-color:transparent; background:rgba(20,24,22,.94); backdrop-filter:none; box-shadow:0 10px 26px rgba(0,0,0,.28); }
+.spin-dock-title b { font-size:13px; } .spin-dock-title small, .spin-dock-speed, .spin-dock-speed i, .spin-dock-canvas label { font-size:12px !important; color:var(--fp-muted); }
+.spin-dock { width:244px; } .spin-dock-buttons button { font-size:13px; } .spin-dock-buttons button.brake.stopped { color:var(--fp-dim); }
+.studio-toast { z-index:9100; bottom:92px; background:#f4f0e7; font-size:14px; }
+@media (max-width:700px) {
+  .canvas-stage { padding:6px 8px 78px; }
+  .stage-footer { display:none; }
+  .stage-legal { gap:16px; }
+  .canvas-quick { gap:5px; }
+  .canvas-quick button { height:44px; min-width:42px; padding:0 8px; gap:5px; font-size:13px; }
+  .canvas-quick button svg { width:15px; height:15px; }
+  .mobile-tool-dock { height:62px; background:#171c19; backdrop-filter:none; }
+  .mobile-tool-dock button { font-size:12px; color:var(--fp-muted); }
+  .spin-dock.collapsed { width:170px; }
+  .studio-toast { bottom:142px; }
+  .control-rail { bottom:76px; }
+  .control-rail.open { width:min(340px, 92vw); }
+}
+
+/* Windows: left aligned, no frosted glass, no icon tiles. */
+.paywall-overlay { background:rgba(8,10,9,.82); backdrop-filter:none; padding:12px; }
+.notebook-scrim { backdrop-filter:none; }
+.paywall-card { width:min(440px, 100%); padding:32px; border:0; border-radius:16px; background:#1b211d; text-align:left; box-shadow:0 30px 80px rgba(0,0,0,.6); }
+.paywall-title { margin:0 0 10px; padding-right:36px; font-size:26px; line-height:1.15; color:var(--fp-ink); text-wrap:balance; }
+.paywall-desc { margin:0 0 20px; font-size:16px; line-height:1.5; color:var(--fp-body); }
+.paywall-close { width:40px; height:40px; z-index:2; background:rgba(20,24,22,.82); color:var(--fp-ink); }
+.paywall-perks li { font-size:15px; align-items:flex-start; line-height:1.4; } .paywall-perks svg { margin-top:2px; }
+.paywall-cta { height:52px; gap:10px; border-radius:var(--fp-r); font-size:16px; box-shadow:none; }
+.paywall-cta:hover { transform:none; }
+.paywall-fine, .print-note { margin:14px 0 0; font-size:13px; line-height:1.5; color:var(--fp-muted); }
+.welcome-card { width:min(820px, 100%); max-height:94vh; padding:0; display:grid; grid-template-columns:1fr 1.12fr; overflow:auto; }
+.welcome-art { min-height:100%; } .welcome-art img { width:100%; height:100%; object-fit:cover; }
+.welcome-body { padding:44px 36px 32px; }
+.welcome-body .paywall-title { font-size:34px; padding-right:0; }
+.welcome-steps { counter-reset:s; gap:12px; margin-bottom:24px; }
+.welcome-steps li { display:block; position:relative; padding-left:30px; font-size:16px; line-height:1.45; color:var(--fp-body); counter-increment:s; }
+.welcome-steps li:before { content:counter(s); position:absolute; left:0; top:0; color:#f0c77f; font-weight:700; }
+.welcome-orders { margin:16px 0 0; font-size:14px; line-height:1.5; color:var(--fp-muted); }
+.welcome-review { margin:20px 0 0; padding:16px 0 0; border-top:1px solid var(--fp-line-2); border-radius:0; background:none; }
+.welcome-review p { font-size:14px; color:var(--fp-body); }
+.welcome-review-button { height:44px; color:#f0c77f; }
+
+/* Order window: the pour on the thing itself, then the price. */
+.order-card { width:min(880px, 100%); max-height:94vh; padding:0; display:grid; grid-template-columns:1fr 1fr; overflow:auto; }
+.order-wall { min-height:470px; display:grid; place-items:center; background:#d9d4c8; }
+.order-phone { position:relative; height:min(390px, 82%); aspect-ratio:.49; border-radius:34px; background:#888 center/cover; box-shadow:0 0 0 3px #f7f5f0, 0 22px 36px -12px rgba(40,34,22,.55), inset 0 0 0 1px rgba(0,0,0,.2); }
+.order-phone i { position:absolute; top:14px; left:14px; width:58px; height:60px; border-radius:18px; background:#191c1a; box-shadow:inset 0 0 0 2px #2d322e; }
+.order-phone i:before, .order-phone i:after { content:""; position:absolute; width:21px; height:21px; border-radius:50%; background:#0a0c0b; box-shadow:inset 0 0 0 3px #363c37; }
+.order-phone i:before { left:7px; top:8px; } .order-phone i:after { right:7px; bottom:8px; }
+.order-frame { position:relative; }
+.order-frame span { position:absolute; inset:0; background:#888 center/cover; }
+.order-frame-print { border:12px solid #fbfaf6; background:#fbfaf6; box-shadow:0 14px 26px -12px rgba(40,34,22,.5); }
+.order-frame-canvas span { box-shadow:6px 7px 0 -1px #a59d8b, 14px 22px 30px -8px rgba(40,34,22,.55); }
+.order-side { padding:34px 32px 28px; display:flex; flex-direction:column; }
+.order-kinds { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:6px; margin-bottom:12px; }
+.order-kinds button { min-height:44px; padding:0 8px; border:1px solid var(--fp-edge); border-radius:var(--fp-r); color:var(--fp-body); font-size:14px; font-weight:600; }
+.order-kinds button.active, .order-sizes button.active { border-color:#f0c77f; background:#2c2719; color:#f0c77f; }
+.order-text { margin:0 0 14px; font-size:15px; line-height:1.5; color:var(--fp-body); }
+.order-sizes { display:grid; gap:6px; margin-bottom:18px; }
+.order-sizes button { min-height:44px; padding:0 14px; display:flex; align-items:center; justify-content:space-between; border:1px solid var(--fp-line-2); border-radius:var(--fp-r); color:var(--fp-ink); font-size:15px; }
+.order-sizes b { font-variant-numeric:tabular-nums; }
+.order-side { justify-content:center; }
+.order-side .paywall-title { margin-bottom:16px; }
+.order-side .paywall-cta { margin-top:6px; }
+@media (max-width:700px) {
+  .paywall-card:not(.welcome-card):not(.order-card) { padding:28px 20px 22px; }
+  .welcome-card, .order-card { grid-template-columns:1fr; max-height:calc(100dvh - 24px); }
+  .welcome-art { min-height:0; height:clamp(120px, 24vh, 210px); }
+  .welcome-body { padding:24px 20px 22px; } .welcome-body .paywall-title { font-size:28px; }
+  .order-wall { min-height:0; height:clamp(190px, 25vh, 250px); } .order-phone { height:88%; border-radius:22px; } .order-phone i { top:9px; left:9px; width:36px; height:38px; border-radius:12px; } .order-phone i:before, .order-phone i:after { width:14px; height:14px; } .order-phone i:before { left:4px; top:4px; } .order-phone i:after { right:4px; bottom:4px; }
+  .order-frame-print { border-width:8px; }
+  .order-side { padding:20px 18px 18px; }
+  .order-side .paywall-title { font-size:22px; }
+}
+
+@media (max-width:700px) { .order-side .paywall-cta { position:sticky; bottom:12px; flex:none; box-shadow:0 0 0 12px #1b211d; } .header-more .action-button.clear { color:#f2a097; } }
+/* The pour runs across the case, print or canvas when it opens. Still when motion is off. */
+@keyframes pour-in { from { clip-path:circle(0 at 50% 38%); } 99% { clip-path:circle(120% at 50% 38%); } to { clip-path:none; } }
+.order-phone, .order-frame span { animation:pour-in .9s cubic-bezier(.2,.7,.2,1) both; }
+.order-phone { overflow:visible; }
+@media (prefers-reduced-motion:reduce) { .order-phone, .order-frame span { animation:none; } }
+.pro-card { overflow:hidden auto; max-height:94vh; }
+.pro-art { display:block; width:calc(100% + 64px); max-width:none; height:150px; margin:-32px -32px 24px; object-fit:cover; }
+@media (max-width:700px) { .pro-art { width:calc(100% + 40px); height:130px; margin:-28px -20px 20px; } }
+
+/* My pours: same charcoal as the rest. */
+.gallery-panel { background:#171c19; border-color:var(--fp-line); }
+.gallery-close { width:40px; height:40px; display:grid; place-items:center; border-radius:var(--fp-r); background:var(--fp-raise); color:var(--fp-ink); }
+.gallery-actions { display:flex; gap:6px; margin-top:8px; }
+.gallery-actions button { min-height:40px; min-width:40px; padding:0 8px; display:flex; align-items:center; justify-content:center; gap:6px; border-radius:8px; background:var(--fp-raise); color:var(--fp-body); font-size:13px; font-weight:600; }
+.gallery-actions button:hover { color:#f0c77f; }
+.gallery-actions button.confirm { background:#a8483f; color:#fff; }
+.notebook-panel>header small, .recipe-preview small, .recipe-load small, .notebook-empty { color:var(--fp-muted); font-size:13px; }
+.notebook-panel>header button { width:40px; height:40px; color:var(--fp-ink); }
+.recipe-save { height:46px; font-size:14px; }
+.recipe-delete { color:var(--fp-muted); }
+.legal-page .legal-meta { color:var(--fp-muted); font-size:14px; }

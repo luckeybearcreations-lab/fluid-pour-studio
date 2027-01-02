@@ -8,8 +8,8 @@ import StudioNotebook, { PourRecipe } from '@/components/StudioNotebook';
 import CanvasControls from '@/components/CanvasControls';
 import SpinDock from '@/components/SpinDock';
 import { PaywallModal } from '@/components/PaywallGate';
-import { WelcomeModal } from '@/components/WelcomeModal';
-import { PrintModal, type PrintProduct } from '@/components/PrintModal';
+import { PLAY_WEB_URL, WelcomeModal } from '@/components/WelcomeModal';
+import { CASE_PRICE, PrintModal, type PrintProduct } from '@/components/PrintModal';
 import { useProSession, MANAGE_SUBSCRIPTION_URL, HOME_HOST, homeAddress } from '@/lib/useProSession';
 import { CanvasSurface, PhysicsParams, PourMode, Tool } from '@/lib/fluidEngine';
 import { PaintColor, DEFAULT_COLOR, PALETTE, lighten } from '@/lib/palette';
@@ -19,7 +19,7 @@ import { SamplePour, samplePicture } from '@/lib/samples';
 import { looksBlank } from '@/lib/blankCheck';
 import { SHARE_EDGE, signPicture } from '@/lib/sharePicture';
 import { DEFAULT_PHYSICS, downloadFluidProject, FluidProjectData, normalizeFluidProject } from '@/lib/projectFile';
-import { Save, Download, Trash2, Images, PanelLeft, Loader2, CloudOff, Sparkles, BookOpen, WandSparkles, Droplets, Move, CircleDot, Palette, Undo2, Redo2, FolderDown, FolderOpen, MoreHorizontal, Rewind, LocateFixed, Square, Pause, Video, Share2, X, Smartphone, HelpCircle, Frame, Maximize2, Minimize2, ChevronRight, Check, Plus } from 'lucide-react';
+import { Save, Download, Trash2, Images, PanelLeft, Loader2, Sparkles, BookOpen, WandSparkles, Droplets, Move, CircleDot, Palette, Undo2, Redo2, FolderDown, FolderOpen, MoreHorizontal, Rewind, LocateFixed, Square, Pause, Video, Share2, X, HelpCircle, Frame, Maximize2, Minimize2, ChevronDown, ChevronRight, Check, Plus } from 'lucide-react';
 
 const WELCOME_KEY = 'lbfs_welcomed_v1';
 // Set once the welcome screen has been closed, so it shows only on first launch.
@@ -80,7 +80,21 @@ const AppLayout: React.FC = () => {
   useEffect(() => {
     fetch('/api/print/config').then(r => (r.ok ? r.json() : null)).then((c: { enabled?: boolean; products?: PrintProduct[] } | null) => setPrintProducts(c?.enabled && Array.isArray(c.products) ? c.products : [])).catch(() => {});
   }, []);
-  const printEnabled = printProducts.length > 0;
+  const canOrder = (caseEnabled || printProducts.length > 0) && !playApp;
+  // What a pour can be put on, for the welcome screen. Only what is really on sale.
+  const cheapest = (kind: PrintProduct['kind']) => Math.min(...printProducts.filter(p => p.kind === kind).map(p => p.price));
+  const orderLine = [
+    caseEnabled && `a phone case for $${CASE_PRICE / 100}`,
+    printProducts.some(p => p.kind === 'print') && `an art print from $${(cheapest('print') / 100).toFixed(2)}`,
+  ].filter(Boolean).join(' or ') || null;
+  const [orderPicture, setOrderPicture] = useState<string | null>(null);
+  // Opens the order window with a small picture of the pour, so people see it before they pay.
+  const openOrder = async () => {
+    const blob = await canvasRef.current?.exportPrintBlob(900);
+    if (!blob || await looksBlank(blob)) { showToast('Pour some paint first, then you can order it.', 4000); return; }
+    setOrderPicture(await blobToDataUrl(blob));
+    setPrintOpen(true);
+  };
   const orderPrint = async (product: string) => {
     if (printSending) return;
     setPrintSending(product);
@@ -126,6 +140,8 @@ const AppLayout: React.FC = () => {
   const [confirmClear, setConfirmClear] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
+  // The File menu on wide screens; on phones its buttons sit in the More menu.
+  const [fileOpen, setFileOpen] = useState(false);
   const [narrow, setNarrow] = useState(false);
   const [clipState, setClipState] = useState<'idle' | 'recording' | 'ready'>('idle');
   const [clip, setClip] = useState<Blob | null>(null);
@@ -266,7 +282,7 @@ const AppLayout: React.FC = () => {
     const file = clipFile();
     if (!file) return;
     if (navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: 'Lucky Bear Fluid Studio', text: 'Made with Lucky Bear Fluid Studio' }); } catch { /* closed the share sheet */ }
+      try { await navigator.share({ files: [file], title: 'My fluid pour', text: 'Made with Fluid Pour Studio' }); } catch { /* closed the share sheet */ }
     } else {
       downloadClip();
       showToast('Clip downloaded. Share it from your files.');
@@ -405,15 +421,17 @@ const AppLayout: React.FC = () => {
   }, []);
   // Escape closes whichever menu or panel is open, so a keyboard never gets stuck.
   useEffect(() => {
-    if (!moreOpen && !galleryOpen && !notebookOpen && !(narrow && sidebarOpen)) return;
+    if (!moreOpen && !fileOpen && !galleryOpen && !notebookOpen && !printOpen && !paywallOpen && !welcomeOpen && !(narrow && sidebarOpen)) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      setMoreOpen(false); setGalleryOpen(false); setNotebookOpen(false);
+      setMoreOpen(false); setFileOpen(false); setGalleryOpen(false); setNotebookOpen(false);
+      setPaywallOpen(false); if (welcomeOpen) closeWelcome();
+      if (!caseSending && !printSending) setPrintOpen(false);
       if (narrow) setSidebarOpen(false);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [moreOpen, galleryOpen, notebookOpen, narrow, sidebarOpen]);
+  }, [moreOpen, fileOpen, galleryOpen, notebookOpen, printOpen, paywallOpen, welcomeOpen, caseSending, printSending, narrow, sidebarOpen]);
   useEffect(() => { if (!focusMode) { setPaintRailOpen(false); setFocusAspect(null); setFitSize(null); } }, [focusMode]);
   // Keep the locked shape as big as the screen allows, also when the phone turns.
   useEffect(() => {
@@ -529,8 +547,8 @@ const AppLayout: React.FC = () => {
           <button onClick={() => setSidebarOpen(o => !o)} className="icon-button lg:hidden" aria-label="Toggle studio controls"><PanelLeft /></button>
           <img className="brand-mark" src="/lucky-bear-mark.webp" alt="Lucky Bear logo" width={38} height={38} />
           <div>
-            <div className="flex items-center gap-2"><h1>Lucky Bear<span className="sr-only"> Fluid Pour Studio: free acrylic pour painting</span></h1><span className="studio-label">Fluid Studio</span></div>
-            <p>Paint without limits.</p>
+            <h1>Fluid Pour Studio<span className="sr-only">: free acrylic pour painting</span></h1>
+            <p>by Lucky Bear Creations</p>
           </div>
         </div>
         <div className="header-actions">
@@ -543,14 +561,18 @@ const AppLayout: React.FC = () => {
           <button onClick={surpriseMe} className="action-button secondary" title="Create a random studio recipe" aria-label="Surprise me with a recipe"><WandSparkles /><span className="action-label">Surprise me</span></button>
           <button onClick={() => setNotebookOpen(true)} className="action-button secondary" aria-label="Open recipe lab"><BookOpen /><span className="action-label">Recipes</span></button>
           <button onClick={() => setGalleryOpen(true)} className="action-button secondary" aria-label="Open saved pours"><Images /><span className="action-label">My pours</span>{gallery.length > 0 && <b>{gallery.length}</b>}</button>
+          <div className={`file-menu ${fileOpen ? 'open' : ''}`}>
+          <button onClick={event => { event.stopPropagation(); setFileOpen(o => !o); }} className="action-button secondary file-toggle" aria-expanded={fileOpen} aria-controls="file-menu-list"><FolderOpen /><span className="action-label">File</span><ChevronDown className="file-caret" /></button>
+          <div id="file-menu-list" className="file-list" onClick={() => setFileOpen(false)}>
           <button onClick={() => projectInputRef.current?.click()} className="action-button secondary" title="Open Lucky Bear project" aria-label="Open Lucky Bear project"><FolderOpen /><span className="action-label">Open a file</span></button>
           <button onClick={handleSaveProject} className="action-button secondary" title="Download Lucky Bear project" aria-label="Download Lucky Bear project"><FolderDown /><span className="action-label">Save as a file</span></button>
           <button onClick={() => requirePro('export', handleExport)} className="action-button secondary" title={`Export ${exportScale}× PNG`} aria-label={`Export ${exportScale}× PNG`}><Download /><span className="action-label">Print-ready PNG</span></button>
-          {caseEnabled && !playApp && <button onClick={orderPhoneCase} disabled={caseSending} className="action-button secondary" title="Put this pour on a phone case" aria-label="Put this pour on a phone case"><Smartphone /><span className="action-label">Phone case</span></button>}
-          {printEnabled && !playApp && <button onClick={() => setPrintOpen(true)} className="action-button secondary" title="Order this pour as a print or canvas" aria-label="Order this pour as a print or canvas"><Frame /><span className="action-label">Order a print</span></button>}
           <button onClick={() => setWelcomeOpen(true)} className="action-button secondary" aria-label="Open welcome and tips"><HelpCircle /><span className="action-label">Tips</span></button>
-          <button onClick={event => { if (!confirmClear) event.stopPropagation(); handleClear(); }} className={`action-button secondary ${confirmClear ? 'danger' : ''}`} aria-label={confirmClear ? 'Confirm clear canvas' : 'Clear canvas'}><Trash2 /><span className="action-label">{confirmClear ? 'Confirm' : 'Clear'}</span></button>
+          </div></div>
+          {fileOpen && <div className="file-backdrop" onClick={() => setFileOpen(false)} aria-hidden="true" />}
+          <button onClick={event => { if (!confirmClear) event.stopPropagation(); handleClear(); }} className={`action-button secondary clear ${confirmClear ? 'danger' : ''}`} aria-label={confirmClear ? 'Confirm clear canvas' : 'Clear canvas'}><Trash2 /><span className="action-label">{confirmClear ? 'Confirm' : 'Clear'}</span></button>
           </div>
+          {canOrder && <button onClick={openOrder} className="action-button order" title="Put this pour on a phone case, print or canvas" aria-label="Order this pour on a phone case, print or canvas"><Frame /><span className="action-label">Order this pour</span></button>}
           <button onClick={() => (canSave ? handleSave() : requirePro('save', handleSave))} disabled={saving} className="action-button primary">{saving ? <Loader2 className="animate-spin" /> : <Save />}<span>{saving ? 'Saving' : <>Save<span className="save-long"> pour</span>{!canSave && ' ✦'}</>}</span></button>
           <input ref={projectInputRef} className="sr-only" type="file" aria-label="Open a saved project file" accept=".json,.luckybear.json,application/json" onChange={handleLoadProject} />
         </div>
@@ -574,7 +596,7 @@ const AppLayout: React.FC = () => {
         <main className="canvas-stage">
           <div className="stage-meta">
             <div className="live-status"><span className="live-dot" />Live canvas <i /> {stats.unit === 'percent' ? `${stats.particles}% wet` : `${stats.particles} wet`} <i /> {stats.cells} cells</div>
-            <div className="stage-tip"><Sparkles /> Hold and move to pour</div>
+            <div className="stage-tip"><Sparkles /> Hold and drag to pour</div>
           </div>
           <div ref={frameRef} className={`canvas-frame ${pouring ? 'pouring' : ''} ${fitSize ? 'fitted' : ''}`}>
             <div ref={fitRef} className="canvas-fit" style={fitSize ? { width: fitSize.w, height: fitSize.h } : undefined}>
@@ -610,8 +632,7 @@ const AppLayout: React.FC = () => {
               {clipState === 'recording'
                 ? <button onClick={() => stopClipRef.current?.()} className="recording" aria-label="Stop recording the clip"><i className="rec-dot" /><span>Stop</span></button>
                 : <button onClick={startClip} title={`Record a ${CLIP_SECONDS}-second clip to share`} aria-label="Record a clip to share"><Video /><span>Clip</span></button>}
-              {caseEnabled && !playApp && <button onClick={orderPhoneCase} disabled={caseSending} className="case-quick" title="Put this pour on a phone case" aria-label="Put this pour on a phone case"><Smartphone /><span>Case</span></button>}
-              {printEnabled && !playApp && <button onClick={() => setPrintOpen(true)} className="case-quick" title="Order this pour as a print or canvas" aria-label="Order this pour as a print or canvas"><Frame /><span>Print</span></button>}
+              {canOrder && <button onClick={openOrder} className="case-quick" title="Put this pour on a phone case, print or canvas" aria-label="Order this pour on a phone case, print or canvas"><Frame /><span>Order</span></button>}
               {(tilt.x !== 0 || tilt.y !== 0) && <button onClick={levelCanvas} className="alert" aria-label="Level the canvas"><LocateFixed /><span>Level</span></button>}
               {spin !== 0 && <button onClick={() => setSpin(0)} className="alert" aria-label="Stop the turntable"><Square /><span>Stop</span></button>}
             </div>
@@ -623,8 +644,8 @@ const AppLayout: React.FC = () => {
               <button onClick={closeClip} aria-label="Discard the clip"><X /></button>
             </div>}
           </div>
-          <div className="stage-footer"><span>{projectName}</span><span>{cupColors.length} paint layers</span><span>{pourMode} pour</span>{offline && <span className="offline"><CloudOff /> device storage</span>}<span className="stage-footer-spacer" /><span>{exportScale}× {transparentExport ? 'transparent ' : ''}export ready</span></div>
-          <div className="stage-legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a>{isPro && !playApp && <a href={MANAGE_SUBSCRIPTION_URL}>Manage subscription</a>}</div>
+          <div className="stage-footer"><span>{projectName}</span>{offline && <span className="offline">Saved pours stay on this device</span>}</div>
+          <div className="stage-legal">{!playApp && <a href={PLAY_WEB_URL} target="_blank" rel="noopener noreferrer">Get it on Google Play</a>}<a href="/privacy">Privacy</a><a href="/terms">Terms</a>{isPro && !playApp && <a href={MANAGE_SUBSCRIPTION_URL}>Manage subscription</a>}</div>
         </main>
       </div>
 
@@ -639,8 +660,8 @@ const AppLayout: React.FC = () => {
       <GalleryPanel open={galleryOpen} items={gallery} loading={galleryLoading} offline={offline} isPro={isPro} syncing={syncing} onClose={() => setGalleryOpen(false)} onLoad={handleLoad} onLoadSample={handleLoadSample} onDelete={handleDelete} onSync={handleSync} onProblem={showToast} />
       <StudioNotebook open={notebookOpen} color={color} mode={pourMode} params={params} onClose={() => setNotebookOpen(false)} onLoad={loadRecipe} />
       <PaywallModal open={paywallOpen} feature={paywallFeature} note={paywallFeature === 'save' ? `You have used your ${FREE_SAVES} free saves. Go Pro for unlimited saves, or delete a saved pour to make room.` : undefined} onClose={() => setPaywallOpen(false)} movedTo={movedTo ?? undefined} play={playApp ? { price: playPrice, onBuy: buyWithPlay, onRestore: restoreWithPlay } : undefined} />
-      <WelcomeModal open={welcomeOpen} playApp={playApp} onClose={closeWelcome} />
-      <PrintModal open={printOpen} products={printProducts} sending={printSending} onPick={orderPrint} onClose={() => setPrintOpen(false)} />
+      <WelcomeModal open={welcomeOpen} playApp={playApp} narrow={narrow} orders={orderLine} onClose={closeWelcome} />
+      <PrintModal open={printOpen} caseEnabled={caseEnabled} products={printProducts} picture={orderPicture} sending={caseSending ? 'case' : printSending} onPick={id => (id === 'case' ? orderPhoneCase() : orderPrint(id))} onClose={() => setPrintOpen(false)} />
       <div role="status" aria-live="polite">{toast && <div className="studio-toast">{toast}</div>}</div>
     </div>
   );
