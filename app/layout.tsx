@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
   title: "Fluid Pour Studio: Acrylic Pour Painting App | Lucky Bear",
   description:
-    "Free acrylic pour painting on your phone or computer. Flip cup, Dutch pour, ring pour and cells, with tilt and spin. No ads, no account.",
+    "Free acrylic pour painting on your phone or computer. Flip cup, Dutch pour, ring pour and cells. No account. Order your pour on a phone case, print or canvas.",
   robots: { index: true, follow: true },
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
